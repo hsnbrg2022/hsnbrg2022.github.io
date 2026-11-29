@@ -4,21 +4,21 @@
   "asset": "BTC",
   "interval": "24h",
   "metric": "mvrv_z_score",
-  "asOf": "2026-11-27",
-  "generatedAt": "2026-11-28T07:41:38.373Z",
-  "value": 0.22095060656084162,
+  "asOf": "2026-11-28",
+  "generatedAt": "2026-11-29T13:18:40.476Z",
+  "value": 0.20576217216758622,
   "observation": {
-    "timestamp": 1795737600,
-    "value": 0.22095060656084162
+    "timestamp": 1795824000,
+    "value": 0.20576217216758622
   },
   "auxiliary": null,
   "calculation": {
     "formula": "(market_cap - market_cap / mvrv) / population_stddev(market_cap)",
     "windowStart": "2010-07-18",
-    "samples": 5977,
-    "marketCapUsd": 1203152522417.3872,
-    "mvrvRatio": 1.128892496694555,
-    "marketCapStdDevUsd": 621728158779.5812
+    "samples": 5978,
+    "marketCapUsd": 1193690918135.7954,
+    "mvrvRatio": 1.120039623801675,
+    "marketCapStdDevUsd": 621752574659.8019
   },
   "source": {
     "label": "Coin Metrics / calculated Z (CC BY-NC 4.0)",
