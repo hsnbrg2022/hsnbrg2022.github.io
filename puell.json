@@ -4,12 +4,12 @@
   "asset": "BTC",
   "interval": "24h",
   "metric": "puell_multiple",
-  "asOf": "2026-11-28",
-  "generatedAt": "2026-11-29T13:18:40.554Z",
-  "value": 0.7264761766510565,
+  "asOf": "2026-11-29",
+  "generatedAt": "2026-11-30T08:10:05.410Z",
+  "value": 0.7262222394198685,
   "observation": {
-    "timestamp": 1795824000,
-    "value": 0.7264761766510565
+    "timestamp": 1795910400,
+    "value": 0.7262222394198685
   },
   "auxiliary": null,
   "source": {
