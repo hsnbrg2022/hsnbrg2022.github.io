@@ -1,11 +1,14 @@
 {
   "schemaVersion": 1,
   "collector": "etf-flows",
-  "execution": "github-actions",
-  "checkedAt": "2026-11-28T17:37:59.111Z",
-  "status": "failed",
-  "lastSuccessAt": "2026-11-17T09:17:59.255Z",
-  "snapshotChanged": null,
-  "errorCode": "validation_failed",
-  "completeness": null
+  "execution": "local",
+  "checkedAt": "2026-12-01T11:39:16.673Z",
+  "status": "ok",
+  "lastSuccessAt": "2026-12-01T11:39:16.673Z",
+  "snapshotChanged": false,
+  "errorCode": null,
+  "completeness": {
+    "status": "complete",
+    "missingDates": []
+  }
 }

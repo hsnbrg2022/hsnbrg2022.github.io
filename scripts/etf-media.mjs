@@ -1,3 +1,4 @@
+import { loadSettledFundEtf } from "./etf-fund-source.mjs";
 import { normalizeEtfRows } from "../etf-core.js";
 import { isTradingDay, validTradingDate, nextTradingDay } from "../trading-calendar.js";
 
@@ -66,13 +67,14 @@ export async function loadDailyMarketEtf({ fetchImpl = globalThis.fetch, now = n
 export async function loadFreeEtf(options = {}) {
   const results = [], errors = [];
   // A readable old report is not enough: check the single-page free backup too.
-  for (const load of [loadPanewsEtf, loadDailyMarketEtf]) {
+  for (const load of [loadSettledFundEtf, loadPanewsEtf, loadDailyMarketEtf]) {
     try { results.push(await load(options)); } catch (error) { errors.push(error.message); }
   }
   if (!results.length) throw new Error(`ETF 免费来源全部失败：${errors.join("；")}`);
   const rows = new Map(), origins = {};
   for (const result of results) for (const row of result.rows) {
     const previous = rows.get(row.date);
+    if (origins[row.date]?.method === "fund-api") continue;
     if (previous && previous.flowUsdMillions !== row.flowUsdMillions) {
       const previousOrigin = origins[row.date], origin = result.recordOrigins[row.date];
       const finer = previousOrigin.precisionUsdMillions < origin.precisionUsdMillions ? previous : row;
@@ -208,7 +210,8 @@ export function mergeEtfCollection(current, incoming) {
     const old = rows.get(row.date), origin = origins[row.date], next = incoming.recordOrigins?.[row.date] || incoming.source;
     if (origin?.method === "manual-entry") continue;
     if (old?.flowUsdMillions === row.flowUsdMillions) continue;
-    if (old && incoming.source.method === "public-media") {
+    if (old && (next.method === "fund-api") !== (origin?.method === "fund-api")) continue;
+    if (old && next.method === "public-media") {
       if (origin?.method !== "public-media" || origin.url !== next.url || !(Date.parse(next.revisedAt) > Date.parse(origin.revisedAt))) {
         throw new Error(`ETF ${row.date} 更正依据不足，保留旧快照`);
       }

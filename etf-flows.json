@@ -3,12 +3,12 @@
   "asset": "BTC",
   "unit": "USD_MILLIONS",
   "status": "snapshot",
-  "marketDate": "2026-11-16",
-  "generatedAt": "2026-11-17T09:17:53.702Z",
+  "marketDate": "2026-11-30",
+  "generatedAt": "2026-12-01T11:37:26.952Z",
   "source": {
-    "label": "Daily Market Report / Farside (rounded)",
-    "url": "https://www.dailymarket.report/index.html",
-    "method": "public-media"
+    "label": "Farside",
+    "url": "https://farside.co.uk/btc/",
+    "method": "manual-entry"
   },
   "verificationSource": {
     "label": "Farside",
@@ -455,7 +455,8 @@
       "label": "Farside",
       "url": "https://farside.co.uk/btc/",
       "method": "manual-entry",
-      "maintainedAt": "2026-11-17T02:56:29.751Z",
+      "maintainedAt": "2026-12-01T11:37:26.952Z",
+      "precisionUsdMillions": 0.1,
       "previousFlowUsdMillions": -48
     },
     "2026-11-13": {
@@ -467,12 +468,75 @@
       "precisionUsdMillions": 1
     },
     "2026-11-16": {
-      "method": "public-media",
-      "url": "https://www.dailymarket.report/index.html",
-      "reportedSource": "Farside Investors",
-      "revisedAt": "2026-11-17T05:05:00.000Z",
-      "rounded": true,
-      "precisionUsdMillions": 1
+      "label": "Farside",
+      "url": "https://farside.co.uk/btc/",
+      "method": "manual-entry",
+      "maintainedAt": "2026-12-01T11:37:26.952Z",
+      "precisionUsdMillions": 0.1,
+      "previousFlowUsdMillions": -69
+    },
+    "2026-11-17": {
+      "label": "Farside",
+      "url": "https://farside.co.uk/btc/",
+      "method": "manual-entry",
+      "maintainedAt": "2026-12-01T11:37:26.952Z",
+      "precisionUsdMillions": 0.1
+    },
+    "2026-11-18": {
+      "label": "Farside",
+      "url": "https://farside.co.uk/btc/",
+      "method": "manual-entry",
+      "maintainedAt": "2026-12-01T11:37:26.952Z",
+      "precisionUsdMillions": 0.1
+    },
+    "2026-11-19": {
+      "label": "Farside",
+      "url": "https://farside.co.uk/btc/",
+      "method": "manual-entry",
+      "maintainedAt": "2026-12-01T11:37:26.952Z",
+      "precisionUsdMillions": 0.1
+    },
+    "2026-11-20": {
+      "label": "Farside",
+      "url": "https://farside.co.uk/btc/",
+      "method": "manual-entry",
+      "maintainedAt": "2026-12-01T11:37:26.952Z",
+      "precisionUsdMillions": 0.1
+    },
+    "2026-11-23": {
+      "label": "Farside",
+      "url": "https://farside.co.uk/btc/",
+      "method": "manual-entry",
+      "maintainedAt": "2026-12-01T11:37:26.952Z",
+      "precisionUsdMillions": 0.1
+    },
+    "2026-11-24": {
+      "label": "Farside",
+      "url": "https://farside.co.uk/btc/",
+      "method": "manual-entry",
+      "maintainedAt": "2026-12-01T11:37:26.952Z",
+      "precisionUsdMillions": 0.1
+    },
+    "2026-11-25": {
+      "label": "Farside",
+      "url": "https://farside.co.uk/btc/",
+      "method": "manual-entry",
+      "maintainedAt": "2026-12-01T11:37:26.952Z",
+      "precisionUsdMillions": 0.1
+    },
+    "2026-11-27": {
+      "label": "Farside",
+      "url": "https://farside.co.uk/btc/",
+      "method": "manual-entry",
+      "maintainedAt": "2026-12-01T11:37:26.952Z",
+      "precisionUsdMillions": 0.1
+    },
+    "2026-11-30": {
+      "label": "Farside",
+      "url": "https://farside.co.uk/btc/",
+      "method": "manual-entry",
+      "maintainedAt": "2026-12-01T11:37:26.952Z",
+      "precisionUsdMillions": 0.1
     }
   },
   "rows": [
@@ -734,7 +798,43 @@
     },
     {
       "date": "2026-11-16",
-      "flowUsdMillions": -69
+      "flowUsdMillions": 7.9
+    },
+    {
+      "date": "2026-11-17",
+      "flowUsdMillions": -239.9
+    },
+    {
+      "date": "2026-11-18",
+      "flowUsdMillions": -306.5
+    },
+    {
+      "date": "2026-11-19",
+      "flowUsdMillions": -582.3
+    },
+    {
+      "date": "2026-11-20",
+      "flowUsdMillions": -669.2
+    },
+    {
+      "date": "2026-11-23",
+      "flowUsdMillions": -569.7
+    },
+    {
+      "date": "2026-11-24",
+      "flowUsdMillions": -231.4
+    },
+    {
+      "date": "2026-11-25",
+      "flowUsdMillions": -453
+    },
+    {
+      "date": "2026-11-27",
+      "flowUsdMillions": -389
+    },
+    {
+      "date": "2026-11-30",
+      "flowUsdMillions": -423.5
     }
   ]
 }

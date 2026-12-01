@@ -11,7 +11,7 @@ const paris = new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/Paris"});
 const ETF_SOURCES = {
   "www.panewslab.com":"PANews / SoSoValue", "panewslab.com":"PANews / SoSoValue",
   "www.dailymarket.report":"Daily Market Report", "dailymarket.report":"Daily Market Report",
-  "sosovalue.com":"SoSoValue", "farside.co.uk":"Farside"
+  "cryptoetf.today":"CryptoETF.today", "sosovalue.com":"SoSoValue", "farside.co.uk":"Farside"
 };
 const ETF_SOURCE_LABELS = new Set(Object.values(ETF_SOURCES));
 
