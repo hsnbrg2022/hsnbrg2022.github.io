@@ -1,5 +1,5 @@
 export const BRIEFING_FIELDS = ["outlook", "macro", "flows", "sentiment", "onchain", "watch"];
-export const BRIEFING_TTL_MS = 24 * 60 * 60_000;
+export const BRIEFING_TTL_MS = 2 * 60 * 60_000;
 const SNAPSHOT_SOURCES = new Set([
   "PANews / SoSoValue","Daily Market Report","CryptoETF.today","SoSoValue","Farside","Binance USDⓈ-M","fuckbtc.com","Strategy"
 ]);
