@@ -243,7 +243,7 @@ function renderCard(card) {
     <dl>${(isMnav ? mnavHealthRows(card) : etfHealthRows(card)).map(([label, value, key]) => `<dt>${t(language, label)}</dt><dd>${escapeHtml(value == null ? t(language, key || "healthUnknown") : translateText(value, language))}</dd>`).join("")}</dl>
     <p>${t(language, isMnav ? "healthReadOnlyNote" : "etfHealthReadOnlyNote")}</p></details>` : "";
   return `
-    <article class="signal-card status-${displayStatus}${isMnav ? " mnav-card" : ""}">
+    <article class="signal-card status-${displayStatus}${card.id === 1 ? " etf-card" : isMnav ? " mnav-card" : ""}">
       <div class="signal-topline">
         <span class="signal-number">${String(card.id).padStart(2, "0")}</span>
         <span class="status-chip"><i>${statusIcon}</i>${badgeLabel}${badgeScore}</span>
