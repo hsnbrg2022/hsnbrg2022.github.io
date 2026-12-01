@@ -14,7 +14,7 @@ export const PUBLICATION_FILES = Object.freeze([
   "app.js", "briefing-state.js", "briefing.json", "daily-baseline.js", "dashboard.json", "data-quality.js", "etf-core.js", "etf-health.js", "etf-flows.json", "etf-flows-health.json",
   "etf-overrides.js", "fed-signals.js", "fed-signals.json", "free-onchain-source.js", "i18n.js", "index.html",
   "macro-quote.js", "maintenance-mode.js", "mnav-source.js", "model.js", "mvrv.json", "og.png", "onchain-source.js",
-  "package.json", "public-refresh.js", "publish-github.command", "puell.json", "README.md",
+  "shared-market-snapshot.js", "package.json", "public-refresh.js", "publish-github.command", "puell.json", "README.md",
   "scripts/etf-media.mjs", "scripts/manual-etf-flow.mjs", "scripts/publish-files.mjs", "scripts/publish-github.mjs",
   "scripts/publish-merge.mjs", "scripts/push-snapshot.mjs", "scripts/update-etf-flows.mjs", "scripts/update-fed-signals.mjs",
   "scripts/update-onchain.mjs", "scripts/update-strategy-mnav.mjs", "scripts/update-true-market-mean.mjs",

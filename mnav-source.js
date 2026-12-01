@@ -152,6 +152,10 @@ export function validateStrategyMnavDataset(dataset, { now = new Date(), allowSt
   return { mnav, mstrPriceUsd, btcPriceUsd, netBtcPerShareUsd, ageBusinessDays, basisQuality, capital };
 }
 
+export function strategyMnavStatus(multiple) {
+  return multiple >= 1 ? "green" : multiple >= 0.9 ? "yellow" : "red";
+}
+
 export function applyStrategyMnavDataset(data, dataset, options) {
   const values = validateStrategyMnavDataset(dataset, options);
   const target = card(data, 2);
@@ -171,7 +175,7 @@ export function applyStrategyMnavDataset(data, dataset, options) {
       : [validTradingDate(dataset.basisAsOf) ? `资本资料日期 ${dataset.basisAsOf}` : "资本资料日期待核验"])
   ];
   target.detail = "采用 Strategy 2026-07-23 起最新口径：MSTR 股价 ÷ Net BTC Per Share ($)；数值来自官方看板。";
-  target.status = values.mnav >= 1 ? "green" : values.mnav >= 0.9 ? "yellow" : "red";
+  target.status = strategyMnavStatus(values.mnav);
   target.change = `mNAV ${values.mnav.toFixed(2)}x · 最新口径`;
   target.source = {
     label: "Strategy 官方看板",

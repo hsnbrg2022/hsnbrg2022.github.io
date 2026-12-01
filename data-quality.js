@@ -54,6 +54,10 @@ export function cardQuality(card, now = new Date()) {
   if (card.id === 3) return stablecoinQuality(card.stablecoin, now);
   if (card.id === 2) {
     const asOf = card.dataAsOf;
+    if (card.mnavMode === "provider-reported") {
+      const eligible = card.mnavScoreEligible === true && Number.isFinite(card.mnavQuote?.multiple);
+      return {state:eligible ? "fresh" : "unknown",eligible,asOf:asOf || null};
+    }
     const observed = btcObservationTimestamp(card.mnavObservedAt);
     if (card.mnavMode !== "official-live" || !Number.isFinite(observed) || observed > now.getTime()
       || isTradingDay(asOf) !== true) return { state: "unknown", eligible: false, asOf: asOf || null, reason: "mnavQuoteUnverified" };

@@ -1,4 +1,4 @@
-import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261114-mnav-score";
+import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261201-mnav-provider";
 import { DAILY_BASELINE_KEY, dailyBaselineView, saveDailyBaseline } from "./daily-baseline.js?v=20261023-gold";
 import { mnavBasisQuality, mnavHealthRows } from "./mnav-source.js?v=20261114-mnav-copy";
 import { etfHealthRows } from "./etf-health.js?v=20261003-health";
@@ -7,7 +7,8 @@ import { applyEtfDatasetToDashboard, refreshPublicDashboard } from "./public-ref
 import { nextEtfTradingDate } from "./scripts/manual-etf-flow.mjs?v=20260906-5";
 import { ETF_STORAGE_KEY, ETF_LEGACY_KEY, emptyEtfEdits, readEtfEdits, saveEtfEdit, mergeEtfEdits, migrateEtfSelection } from "./etf-overrides.js?v=20260906-5";
 import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261117-gold-spot";
-import { briefingApiOrigin, validateBriefingReport } from "./briefing-state.js?v=20261116-public-briefing";
+import { briefingApiOrigin, validateBriefingReport } from "./briefing-state.js?v=20261130-market";
+import { fetchMarketSnapshot, marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261201-mnav-provider";
 
 const SECTION_META = {
   capital: { number: "01", titleKey: "capital", subtitleKey: "capitalSub", accent: "mint" },
@@ -42,6 +43,7 @@ let briefingStatus = "";
 let publicBriefingOrigin;
 let publicBriefingRemaining = null;
 let briefingExpiryTimer;
+let publicMarketSnapshot, marketSnapshotRequest, marketSnapshotExpiry;
 const BRIEFING_ERRORS = {
   DEEPSEEK_UNCONFIGURED: "briefingUnavailable", DEEPSEEK_401: "briefingAuth", DEEPSEEK_402: "briefingBalance",
   DEEPSEEK_429: "briefingRateLimit", DEEPSEEK_TIMEOUT: "briefingTimeout", BRIEFING_BUSY: "briefingBusy",
@@ -237,7 +239,7 @@ function renderCard(card) {
       : "";
   const helpKey = indicatorHelpKeyForCard(card.id);
   const headlineHelp = card.id === 8 && /SOPR/i.test(card.headline) ? renderIndicatorHelp("sopr", `card-${card.id}-sopr`) : "";
-  const health = [1, 2].includes(card.id) ? `<details class="collection-health quality-note"><summary>${t(language, isMnav ? "mnavDetails" : "healthTitle")}</summary>
+  const health = [1, 2].includes(card.id) && card.mnavMode !== "provider-reported" ? `<details class="collection-health quality-note"><summary>${t(language, isMnav ? "mnavDetails" : "healthTitle")}</summary>
     <dl>${(isMnav ? mnavHealthRows(card) : etfHealthRows(card)).map(([label, value, key]) => `<dt>${t(language, label)}</dt><dd>${escapeHtml(value == null ? t(language, key || "healthUnknown") : translateText(value, language))}</dd>`).join("")}</dl>
     <p>${t(language, isMnav ? "healthReadOnlyNote" : "etfHealthReadOnlyNote")}</p></details>` : "";
   return `
@@ -268,6 +270,11 @@ function renderCard(card) {
 }
 
 function renderMnavReading(card, capitalReason) {
+  if (card.mnavMode === "provider-reported") {
+    const en = language === "en";
+    const published = card.dataAsOf ? (en ? "Source date " : "来源日期 ") + card.dataAsOf : "";
+    return `<p class="quality-note">${escapeHtml([published,capitalReason && t(language,"mnavCapitalPending")].filter(Boolean).join(" · "))}</p>`;
+  }
   const locale = language === "en" ? "en-US" : "zh-CN";
   const quote = card.mnavQuote;
   const deviation = Math.round((quote?.multiple - 1) * 1000) / 10;
@@ -402,10 +409,14 @@ function renderMarketSource(selector, source, quality) {
   }) : t(language, "marketTimeUnknown");
 }
 
+function dashboardView() {
+  return deriveDashboard({...dailyBaselineView(dashboard,dailyHistoryStorage),marketSnapshot:publicMarketSnapshot});
+}
+
 function render() {
   activeIndicatorTooltip = null;
   applyStaticTranslations();
-  const data = localizeDashboard(deriveDashboard(dailyBaselineView(dashboard, dailyHistoryStorage)), language);
+  const data = localizeDashboard(dashboardView(), language);
   $("#dashboardDate").textContent = formatDate(data.date);
   const updateTime = new Intl.DateTimeFormat(language === "en" ? "en-GB" : "zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Shanghai" }).format(new Date(data.updatedAt));
   $("#updatedAt").textContent = t(language, "lastUpdated", { time: updateTime });
@@ -438,6 +449,7 @@ function render() {
   renderSections(data);
   renderTracker(data);
   renderBriefing(data);
+  renderMarketSnapshot();
   renderAiBriefing();
   bindIndicatorTooltips();
   renderEtfArchive();
@@ -548,6 +560,7 @@ async function performRefresh({ automatic }) {
   refreshState = { completed: 0, total: null };
   renderRefreshProgress();
   if (automatic) $("#updatedAt").textContent = t(language, "syncing");
+  if (publicBriefingOrigin) void refreshMarketSnapshot();
   const started = cloneValue(dashboard);
   try {
     const result = IS_LOCAL_MAINTENANCE
@@ -607,15 +620,61 @@ async function performRefresh({ automatic }) {
   }
 }
 
+function renderMarketSnapshot() {
+  const panel = $("#marketSnapshot");
+  if (!panel) return;
+  clearTimeout(marketSnapshotExpiry);
+  const snapshot = marketSnapshotView(publicMarketSnapshot);
+  panel.hidden = !snapshot;
+  if (!snapshot) return;
+  const en = language === "en";
+  const n = value => value.toLocaleString(en ? "en-GB" : "zh-CN", {maximumFractionDigits:2});
+  const {btcEtf:etf,btcPositioning:positioning,strategyMnav:strategy,usdBasketEcb:basket} = snapshot.metrics;
+  const rows = [
+    etf && `BTC ETF · ${n(etf.flowUsdMillions)} USD M · ${etf.tradingDate}${etf.source ? " · " + etf.source : ""}`,
+    positioning && `Binance BTCUSDT · ${en ? "Top accounts / positions" : "大户账户比 / 持仓比"} ${n(positioning.accountRatio)} / ${n(positioning.positionRatio)} · ${positioning.observedAt.replace("T"," ").slice(0,16)} UTC`,
+    strategy && (strategy.aligned
+      ? `Strategy mNAV · ${n(strategy.aligned.mnav)}x · ${strategy.aligned.marketAsOf}`
+      : strategy.reference
+        ? `Strategy mNAV · ${strategy.reference.mnav}x · fuckbtc.com · ${strategy.scoreEligible ? statusLabel(language,strategy.status) : t(language,"refreshFailed")}`
+        : `Strategy mNAV · ${en ? "Aligned quote unavailable" : "同分钟估值待取得"}`),
+    basket && `${en ? "ECB USD basket (calculated)" : "ECB 美元篮子（按汇率计算）"} · ${n(basket.value)} · ${basket.changePct >= 0 ? "+" : ""}${n(basket.changePct)}% · ${basket.asOf} / ${basket.reference.asOf} · ${basket.source}`
+  ].filter(Boolean);
+  $("#marketSnapshotTitle").textContent = en ? `Server snapshot #${snapshot.version}` : `服务端行情快照 #${snapshot.version}`;
+  $("#marketSnapshotRows").replaceChildren(...rows.map(value => {
+    const item = document.createElement("li");
+    item.textContent = value;
+    return item;
+  }));
+  const snapshotExpires = Date.parse(snapshot.generatedAt)+20*60_000;
+  const positioningExpires = positioning ? Date.parse(positioning.observedAt)+15*60_000 : Infinity;
+  marketSnapshotExpiry = setTimeout(render, Math.max(1,Math.min(snapshotExpires,positioningExpires)-Date.now()+1));
+}
+
+function refreshMarketSnapshot() {
+  marketSnapshotRequest ??= fetchMarketSnapshot(publicBriefingOrigin).then(snapshot => {
+    if (snapshot && (!publicMarketSnapshot || snapshot.generatedAt >= publicMarketSnapshot.generatedAt)) {
+      publicMarketSnapshot = snapshot;
+    }
+    if (dashboard) render();
+    return snapshot;
+  }).finally(() => { marketSnapshotRequest = null; });
+  return marketSnapshotRequest;
+}
+
 function briefingTimestamp(report) {
   const format = new Intl.DateTimeFormat(language === "en" ? "en-GB" : "zh-CN", {
     dateStyle: "short", timeStyle: "short", timeZone: "Asia/Shanghai"
   });
-  return t(language, "briefingTime", {
+  const timestamps = t(language, "briefingTime", {
     checked: format.format(new Date(report.checkedAt)),
     generated: format.format(new Date(report.generatedAt)),
     expires: format.format(new Date(report.expiresAt))
   });
+  if (!report.marketSnapshot) return timestamps;
+  const sources = report.marketSnapshot.sources?.join(" / ");
+  return timestamps + (language === "en" ? " · Market snapshot #" : " · 行情快照 #") + report.marketSnapshot.version
+    + (sources ? (language === "en" ? " · Sources " : " · 来源 ") + sources : "");
 }
 
 function useBriefingReport(value) {
@@ -657,9 +716,10 @@ function renderAiBriefing() {
   }));
 }
 
-async function requestPublicBriefing(requestedLanguage) {
+async function requestPublicBriefing(requestedLanguage, snapshot) {
   const endpoint = new URL("/briefing", publicBriefingOrigin);
   if (requestedLanguage) endpoint.searchParams.set("lang", requestedLanguage);
+  if (requestedLanguage && snapshot) endpoint.searchParams.set("snapshot",marketSnapshotId(snapshot));
   const response = await fetch(endpoint, {
     method: requestedLanguage ? "POST" : "GET",
     headers: requestedLanguage ? { "content-type": "application/json" } : undefined,
@@ -680,6 +740,7 @@ async function loadPublicBriefing() {
     renderAiBriefing();
   } catch { return; }
   if (!publicBriefingOrigin) return;
+  void refreshMarketSnapshot();
   try {
     const result = await requestPublicBriefing();
     useBriefingReport(result.report);
@@ -702,7 +763,16 @@ async function updateBriefing() {
   renderAiBriefing();
   try {
     if (publicBriefingOrigin) {
-      let result = await requestPublicBriefing(requestedLanguage);
+      let snapshot = await refreshMarketSnapshot();
+      let result;
+      try {
+        result = await requestPublicBriefing(requestedLanguage,snapshot);
+      } catch (error) {
+        if (error.code !== "MARKET_SNAPSHOT_CHANGED") throw error;
+        snapshot = await refreshMarketSnapshot();
+        if (!snapshot) throw error;
+        result = await requestPublicBriefing(requestedLanguage,snapshot);
+      }
       const deadline = Date.now() + 150_000;
       while (result.phase === "running" && Date.now() < deadline) {
         briefingStatus = "briefingGenerating";
@@ -1016,7 +1086,7 @@ function resetPositioningMaintenance() {
 }
 
 function buildReport() {
-  const data = localizeDashboard(deriveDashboard(dailyBaselineView(dashboard, dailyHistoryStorage)), language);
+  const data = localizeDashboard(dashboardView(), language);
   const { text: btcChange } = btcChangePresentation(data, language);
   const wmaRatio = data.marketQuality.btc.eligible ? `${data.market.wmaRatio.toFixed(2)}x` : "—";
   const btcPrice = btcPricePresentation(data.market, language);

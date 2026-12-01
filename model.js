@@ -1,5 +1,6 @@
-import { assessCards, assessMarket } from "./data-quality.js?v=20261114-mnav-score";
+import { assessCards, assessMarket } from "./data-quality.js?v=20261201-mnav-provider";
 import { trueMarketMeanDay } from "./true-market-mean.js?v=20260913-1";
+import { applyStrategySnapshot, marketSnapshotView } from "./shared-market-snapshot.js?v=20261201-mnav-provider";
 
 export const STATUS = {
   green: { icon: "✓", emoji: "✅", label: "触发", score: 1 },
@@ -182,7 +183,8 @@ export function mergeMaintenanceView(current, saved, id) {
 }
 
 export function deriveDashboard(data, now = new Date()) {
-  const { cards, coverage } = assessCards(data.cards, now);
+  const strategy = marketSnapshotView(data.marketSnapshot,{now})?.metrics.strategyMnav;
+  const { cards, coverage } = assessCards(data.cards.map(card => applyStrategySnapshot(card,strategy)), now);
   const counts = statusCounts(cards.filter((card) => card.quality.eligible));
   const marketQuality = assessMarket(data.market, now);
   const assessed = { ...data, cards, marketQuality };
