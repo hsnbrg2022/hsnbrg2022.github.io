@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
   "status": "active",
-  "generatedAt": "2026-11-14T07:49:35.873Z",
-  "marketAsOf": "2026-11-13",
+  "generatedAt": "2026-12-02T17:42:24.186Z",
+  "marketAsOf": "2026-12-02",
   "basisAsOf": "2026-08-31",
-  "mnav": 1.09,
+  "mnav": 1.01,
   "formula": "mstr_price_usd / net_btc_per_share_usd",
   "methodologyEffectiveDate": "2026-07-23",
   "calculation": {
     "mode": "official-live",
-    "note": "Direct official intraday readings transcribed from the Strategy dashboard snapshot at 09:47 ET. Capital disclosures are checked separately."
+    "note": "Direct official API readings; capital disclosures are checked separately"
   },
   "inputs": {
-    "mstrPriceUsd": 111.99,
-    "btcPriceUsd": 69067,
-    "netBtcPerShareUsd": 102.4,
-    "netBtc": 636858,
+    "mstrPriceUsd": 84.08,
+    "btcPriceUsd": 59426.44,
+    "netBtcPerShareUsd": 83.49,
+    "netBtc": null,
     "btcHoldings": 845050,
     "usdAssetsUsd": 6714000000,
     "seniorClaimsUsd": 21516830700,
@@ -28,17 +28,21 @@
   },
   "source": {
     "label": "Strategy official dashboard",
-    "url": "https://www.strategy.com/de/btc",
-    "methodologyUrl": "https://www.strategy.com/notes"
+    "url": "https://www.strategy.com/btc",
+    "methodologyUrl": "https://www.strategy.com/notes",
+    "apiUrls": [
+      "https://api.strategy.com/btc/mstrKpiData",
+      "https://api.strategy.com/btc/bitcoinKpis"
+    ]
   },
   "marketSources": {
     "mstr": {
       "label": "Strategy / Nasdaq",
-      "url": "https://www.strategy.com/de/btc"
+      "url": "https://www.strategy.com/btc"
     },
     "btc": {
       "label": "Strategy / Coinbase",
-      "url": "https://www.strategy.com/de/btc"
+      "url": "https://www.strategy.com/btc"
     }
   },
   "basis": {
@@ -52,7 +56,6 @@
     "classificationVerifiedAt": "2026-09-03",
     "maxClassificationPriceDeviationPct": 0.2
   },
-  "basisComplete": false,
   "capitalEvidence": {
     "filing": {
       "asOf": "2026-11-08",
@@ -72,8 +75,9 @@
       "includedConversions": []
     }
   },
+  "basisComplete": false,
   "observations": {
-    "mstr": "2026-11-13T14:47:00.000Z",
-    "btc": "2026-11-13T14:47:00.000Z"
+    "mstr": "2026-12-02T17:42:01.263Z",
+    "btc": "2026-12-02T17:42:13.836Z"
   }
 }
