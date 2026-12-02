@@ -11,7 +11,7 @@ export const PUBLICATION_FILES = Object.freeze([
   ".github/workflows/update-true-market-mean.yml",
   ".github/workflows/update-weekly-mean.yml",
   ".nojekyll",
-  "app.js", "briefing-state.js", "briefing.json", "daily-baseline.js", "dashboard.json", "data-quality.js", "etf-core.js", "etf-health.js", "etf-flows.json", "etf-flows-health.json",
+  "app.js", "gold-card.js", "briefing-state.js", "briefing.json", "daily-baseline.js", "dashboard.json", "data-quality.js", "etf-core.js", "etf-health.js", "etf-flows.json", "etf-flows-health.json",
   "etf-overrides.js", "fed-signals.js", "fed-signals.json", "free-onchain-source.js", "i18n.js", "index.html",
   "macro-quote.js", "maintenance-mode.js", "mnav-source.js", "model.js", "mvrv.json", "og.png", "onchain-source.js",
   "shared-market-snapshot.js", "package.json", "public-refresh.js", "publish-github.command", "puell.json", "README.md",
@@ -20,7 +20,7 @@ export const PUBLICATION_FILES = Object.freeze([
   "scripts/update-onchain.mjs", "scripts/update-strategy-mnav.mjs", "scripts/update-true-market-mean.mjs",
   "scripts/update-weekly-mean.mjs", "scripts/write-lock.mjs", "stablecoin-source.js", "strategy-mnav.json", "strategy-mnav-capital.json", "strategy-mnav-health.json", "styles.css",
   "trading-calendar.js", "true-market-mean.js", "true-market-mean.json", "weekly-mean.js", "weekly-mean.json",
-  "tests/i18n.test.mjs", "tests/daily-baseline.test.mjs", "tests/etf-overrides.test.mjs", "tests/free-onchain.test.mjs", "tests/stablecoin-history.test.mjs", "tests/tmm-dates.test.mjs",
+  "tests/gold-card.test.mjs", "tests/i18n.test.mjs", "tests/daily-baseline.test.mjs", "tests/etf-overrides.test.mjs", "tests/free-onchain.test.mjs", "tests/stablecoin-history.test.mjs", "tests/tmm-dates.test.mjs",
   "tests/calendar-weekly.test.mjs", "tests/macro-quote.test.mjs", "tests/mnav-source.test.mjs", "tests/refresh-progress.test.mjs",
   "tests/api-read-timeout.test.mjs", "tests/publish-files.test.mjs", "tests/etf-media.test.mjs", "tests/maintenance-mode.test.mjs", "tests/btc-time.test.mjs", "tests/btc-change.test.mjs", "tests/btc-currency.test.mjs", "tests/btc-priority.test.mjs", "tests/data-quality.test.mjs", "tests/model.test.mjs", "tests/public-refresh.test.mjs"
 ]);

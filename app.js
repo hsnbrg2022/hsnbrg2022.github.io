@@ -10,6 +10,8 @@ import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpK
 import { briefingApiOrigin, validateBriefingReport } from "./briefing-state.js?v=20261201-briefing-2h";
 import { fetchMarketSnapshot, marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261201-etf";
 
+import { goldCardView } from "./gold-card.js?v=20261202";
+
 const SECTION_META = {
   capital: { number: "01", titleKey: "capital", subtitleKey: "capitalSub", accent: "mint" },
   macro: { number: "02", titleKey: "macro", subtitleKey: "macroSub", accent: "gold" },
@@ -43,6 +45,7 @@ let briefingStatus = "";
 let publicBriefingOrigin;
 let publicBriefingRemaining = null;
 let briefingExpiryTimer;
+let goldSnapshot, goldSnapshotRequest;
 let publicMarketSnapshot, marketSnapshotRequest, marketSnapshotExpiry;
 const BRIEFING_ERRORS = {
   DEEPSEEK_UNCONFIGURED: "briefingUnavailable", DEEPSEEK_401: "briefingAuth", DEEPSEEK_402: "briefingBalance",
@@ -194,7 +197,39 @@ function renderTaskCheck(name) {
   return `<p class="task-refresh-status quality-note" data-refresh-task="${escapeHtml(name)}">${t(language, !check ? "refreshCheckPending" : check.status === "ok" ? "refreshCheckOk" : "refreshCheckFailed")}</p>`;
 }
 
+function renderGoldCard(card) {
+  const { labels, reading, summary, evidence, format } = goldCardView(goldSnapshot, card.marketQuote, language);
+  const time = reading.asOf && new Intl.DateTimeFormat(language === "en" ? "en-GB" : "zh-CN", {
+    dateStyle: "short", timeStyle: "short", timeZone: "Asia/Shanghai"
+  }).format(new Date(reading.asOf));
+  const range = period => period ? `${period.from} → ${period.to} UTC` : labels.pending;
+  const rows = period => evidence(period).map(([name, state, numbers]) => `<div>
+    <dt>${escapeHtml(name)}</dt><dd>${escapeHtml(state)}<small>${escapeHtml(numbers)}</small></dd>
+  </div>`).join("");
+  return `<strong class="signal-headline">${reading.price === null ? "—" : escapeHtml(formatMoney(reading.price, 2))}</strong>
+    <p class="quality-note">${escapeHtml(labels.spot)}${time ? ` · ${reading.live ? "" : escapeHtml(labels.old) + " · "}<time datetime="${escapeHtml(reading.asOf)}">${escapeHtml(time)} UTC+8</time>` : ""}</p>
+    ${renderTaskCheck("黄金")}
+    <div class="facts gold-periods">
+      <span>${escapeHtml(labels.daily)} <b>${escapeHtml(format(reading.sinceClose?.value))}</b>${reading.sinceClose ? `<small>${reading.sinceClose.date} UTC</small>` : ""}</span>
+      <span>${escapeHtml(labels.weekly)} <b>${escapeHtml(format(reading.week?.gold))}</b>${reading.week ? `<small>${range(reading.week)}</small>` : ""}</span>
+    </div>
+    <p>${escapeHtml(summary)}</p>
+    <details class="gold-evidence collection-health quality-note">
+      <summary>${escapeHtml(labels.evidence)}</summary>
+      <p><b>${escapeHtml(labels.weekly)}</b> · ${range(reading.week)}</p>
+      <dl>${rows(reading.week)}</dl>
+      <p><b>${escapeHtml(labels.oneDay)}</b> · ${range(reading.day)}${reading.day ? ` · ${format(reading.day.gold)}` : ""}</p>
+      <dl>${rows(reading.day)}</dl>
+      <p>${escapeHtml(labels.method)}
+        <a href="https://gold-api.com/docs">Gold API</a> ·
+        <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html">ECB</a> ·
+        <a href="https://fred.stlouisfed.org/series/DFII10">FRED</a>
+      </p>
+    </details>`;
+}
+
 function renderCard(card) {
+  const isGold = card.id === 6 && !IS_LOCAL_MAINTENANCE;
   const isMnav = card.id === 2;
   const mnavPending = isMnav && !card.quality?.eligible;
   const capitalReason = isMnav
@@ -243,20 +278,20 @@ function renderCard(card) {
     <dl>${(isMnav ? mnavHealthRows(card) : etfHealthRows(card)).map(([label, value, key]) => `<dt>${t(language, label)}</dt><dd>${escapeHtml(value == null ? t(language, key || "healthUnknown") : translateText(value, language))}</dd>`).join("")}</dl>
     <p>${t(language, isMnav ? "healthReadOnlyNote" : "etfHealthReadOnlyNote")}</p></details>` : "";
   return `
-    <article class="signal-card status-${displayStatus}${card.id === 1 ? " etf-card" : isMnav ? " mnav-card" : ""}">
+    <article class="signal-card status-${displayStatus}${card.id === 1 ? " etf-card" : isMnav ? " mnav-card" : isGold ? " gold-card" : ""}">
       <div class="signal-topline">
         <span class="signal-number">${String(card.id).padStart(2, "0")}</span>
         <span class="status-chip"><i>${statusIcon}</i>${badgeLabel}${badgeScore}</span>
         ${maintenanceButton}
       </div>
       <div class="signal-title-row"><h3>${escapeHtml(card.title)}</h3>${helpKey ? renderIndicatorHelp(helpKey, `card-${card.id}`) : ""}</div>
-      <strong class="signal-headline">${escapeHtml(card.headline)}${headlineHelp}</strong>
+      ${isGold ? renderGoldCard(card) : `<strong class="signal-headline">${escapeHtml(card.headline)}${headlineHelp}</strong>
       ${card.id === 9 ? "" : renderTaskCheck({ 1: "ETF", 2: "mNAV", 3: "稳定币", 4: "Fed", 5: "DXY", 6: "黄金", 7: "MVRV", 8: "Puell" }[card.id])}
       ${isMnav ? renderMnavReading(card, capitalReason) : `<div class="facts">${card.facts.map((fact, index) => {
         const factHelpKey = indicatorHelpKeyForFact(card.id, fact);
         return `<span>${escapeHtml(fact)}${factHelpKey ? renderIndicatorHelp(factHelpKey, `card-${card.id}-fact-${index}`) : ""}</span>`;
       }).join("")}</div>
-      <p>${escapeHtml(card.detail)}</p>`}
+      <p>${escapeHtml(card.detail)}</p>`}`}
       ${card.id === 3 && card.stablecoinAux ? `<p class="quality-note">${escapeHtml(t(language, "stablecoinAux", {
         change: `${card.stablecoinAux.change >= 0 ? "+" : ""}${card.stablecoinAux.change.toFixed(2)}%`, total: formatMoney(card.stablecoinAux.total, 0), date: card.stablecoinAux.asOf || t(language, "marketTimeUnknown")
       }))}</p>` : ""}
@@ -446,7 +481,9 @@ function render() {
   $("#qualityCoverage").textContent = t(language, "qualityCoverage", { count: data.coverage, total: data.total, pending: data.pending });
   $("#scoreRing").style.setProperty("--score-angle", `${data.score / data.total * 360}deg`);
   $("#scoreVerdict").textContent = data.pending ? t(language, "qualityIncomplete") : data.counts.red === 0 && data.score >= 6 ? t(language, "bullishNoRed") : data.counts.red ? t(language, "redSignals", { count: data.counts.red }) : t(language, "mixedSignals");
+  const goldEvidenceOpen = $(".gold-evidence")?.open;
   renderSections(data);
+  if (goldEvidenceOpen) $(".gold-evidence").open = true;
   renderTracker(data);
   renderBriefing(data);
   renderMarketSnapshot();
@@ -560,7 +597,10 @@ async function performRefresh({ automatic }) {
   refreshState = { completed: 0, total: null };
   renderRefreshProgress();
   if (automatic) $("#updatedAt").textContent = t(language, "syncing");
-  if (publicBriefingOrigin) void refreshMarketSnapshot();
+  if (publicBriefingOrigin) {
+    void refreshMarketSnapshot();
+    void refreshGoldSnapshot();
+  }
   const started = cloneValue(dashboard);
   try {
     const result = IS_LOCAL_MAINTENANCE
@@ -649,6 +689,16 @@ function renderMarketSnapshot() {
   const snapshotExpires = Date.parse(snapshot.generatedAt)+20*60_000;
   const positioningExpires = positioning ? Date.parse(positioning.observedAt)+15*60_000 : Infinity;
   marketSnapshotExpiry = setTimeout(render, Math.max(1,Math.min(snapshotExpires,positioningExpires)-Date.now()+1));
+}
+
+function refreshGoldSnapshot() {
+  goldSnapshotRequest ??= fetch(`${publicBriefingOrigin}/briefing?resource=gold-context`, {
+    signal: AbortSignal.timeout(5000), redirect: "error"
+  }).then(response => response.ok ? response.json() : null).catch(() => null).then(snapshot => {
+    if (snapshot) goldSnapshot = snapshot;
+    if (dashboard) render();
+  }).finally(() => { goldSnapshotRequest = null; });
+  return goldSnapshotRequest;
 }
 
 function refreshMarketSnapshot() {
@@ -741,6 +791,7 @@ async function loadPublicBriefing() {
   } catch { return; }
   if (!publicBriefingOrigin) return;
   void refreshMarketSnapshot();
+  void refreshGoldSnapshot();
   try {
     const result = await requestPublicBriefing();
     useBriefingReport(result.report);
