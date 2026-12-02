@@ -4,13 +4,13 @@
   "asset": "BTC",
   "interval": "24h",
   "metric": "true_market_mean",
-  "generatedAt": "2026-12-01T23:09:19.640Z",
-  "asOf": "2026-11-30",
-  "value": 75895.14,
+  "generatedAt": "2026-12-02T22:01:32.588Z",
+  "asOf": "2026-12-01",
+  "value": 75811.52,
   "formula": "published_true_market_mean",
   "observation": {
-    "timestamp": 1795996800,
-    "value": 75895.14348991476
+    "timestamp": 1796083200,
+    "value": 75811.51970920753
   },
   "validation": {
     "dataAgeDays": 1,
