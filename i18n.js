@@ -94,6 +94,10 @@ const MESSAGES = {
     bullishNoRed: "偏多主导 · 无红灯", redSignals: "出现 {count} 项风险信号", mixedSignals: "信号分化 · 保持观察",
     onchainFreeDirect: "免费公开日值 · 自动查询", onchainDirect: "官方日值 · 自动查询", onchainSnapshot: "日频自动快照", onchainPending: "等待自动数据",
     maintain: "手动维护", manual: "手动口径", publishedRefresh: "发布时已刷新", visitorRefresh: "访客刚刚刷新", refreshFailed: "刷新失败 · 保留最近值", mnavAuto: "交易日自动更新",
+    positioningAutoRefresh: "5 分钟档 · {time} 北京时间",
+    positioningAutoWaiting: "等待币安更新",
+    positioningAutoContext: "币安大户仓位参考 · 不计分",
+    positioningAutoPending: "未取得 15 分钟内的完整配对",
     positioningTitle: "手动维护多空比", positioningNote: "只需填写账户比与仓位比；仓帐比、信号等级和解读将自动计算。数据仅保存在当前浏览器，不会影响其他访客。",
     positioningLocalNote: "只需填写账户比与仓位比；仓帐比、信号等级和解读将自动计算。保存会同步更新 GitHub Pages 发布快照。",
     accountRatio: "账户比", positionRatio: "仓位比", bookAccountRatio: "仓帐比（自动计算）", ratioHelp: "仓位比 ÷ 账户比，仅展示、不可编辑",
@@ -180,6 +184,10 @@ const MESSAGES = {
     bullishNoRed: "Bullish bias · No red flags", redSignals: "{count} risk signal(s)", mixedSignals: "Mixed signals · Stay selective",
     onchainFreeDirect: "Free public daily data · Auto query", onchainDirect: "Official daily data · Auto query", onchainSnapshot: "Automatic daily snapshot", onchainPending: "Awaiting automatic data",
     maintain: "Maintain", manual: "Manual", publishedRefresh: "Refreshed at publish", visitorRefresh: "Just refreshed", refreshFailed: "Refresh failed · Using last value", mnavAuto: "Updated automatically each trading day",
+    positioningAutoRefresh: "5-min observation · {time} UTC+8",
+    positioningAutoWaiting: "Awaiting Binance data",
+    positioningAutoContext: "Binance top trader context · Unscored",
+    positioningAutoPending: "No matched pair within the last 15 minutes",
     positioningTitle: "Maintain long/short ratios", positioningNote: "Enter the account ratio and position ratio. The position/account ratio, signal tier and interpretation are calculated automatically. Values are stored only in this browser.",
     positioningLocalNote: "Enter the account and position ratios. The derived ratio and signal are calculated automatically, then synced to the GitHub Pages snapshot.",
     accountRatio: "Account ratio", positionRatio: "Position ratio", bookAccountRatio: "Position / account (calculated)", ratioHelp: "Position ratio ÷ account ratio. Display only; not editable.",
@@ -342,6 +350,8 @@ const CARD_NAMES = {
 };
 
 const EXACT_EN = new Map([
+  ["等待同一档币安大户数据", "Awaiting matched Binance top trader data"],
+  ["账户比和持仓比需来自同一个 5 分钟档。", "Both ratios need to be from the same five-minute observation."],
   ["ExchangeRate-API 推导", "ExchangeRate-API derived"],
   ["美元指数行情", "Observed dollar index"], ["ECB 六币日终近似", "ECB six-currency daily approximation"],
   ["六币汇率快照近似", "Six-currency FX snapshot approximation"],
@@ -488,6 +498,8 @@ export function translateText(value, language) {
     .replace(/较发布值/g, "vs published")
     .replace(/较上次/g, "vs previous")
     .replace(/ECB 日终/g, "ECB daily reference")
+    .replace(/大户账户多空比/g, "Top trader account L/S")
+    .replace(/大户持仓多空比/g, "Top trader position L/S")
     .replace(/账户比/g, "Account ratio")
     .replace(/仓位比/g, "Position ratio")
     .replace(/仓帐比/g, "Position/account")
@@ -516,10 +528,11 @@ function englishSummary(data) {
   const counts = data.counts;
   const capital = data.cards.filter((item) => item.section === "capital" && item.quality?.eligible);
   const capitalGreen = capital.filter((item) => item.status === "green").length;
-  const positioning = data.cards.find((item) => item.id === 9 && item.quality?.eligible);
+  const positioning = data.cards.find(item => item.id === 9 && (item.quality?.eligible || item.publicPositioning && item.positioning));
   const direction = counts.red === 0 && counts.green >= 5 ? "a bullish bias" : counts.red >= 3 ? "a risk-dominant regime" : "a mixed regime";
   const mood = !data.marketQuality?.fng.eligible ? "awaiting an update or verification; no current sentiment conclusion is made" : data.market.fng >= 70 ? "hot, reducing the reward-to-risk of chasing strength" : "not yet at an extreme";
-  const structure = !positioning ? "Positioning awaits an update or verification; no structural conclusion is made." : positioning.status === "green"
+  const structure = !positioning ? "Positioning awaits an update or verification; no structural conclusion is made." : positioning.publicPositioning
+    ? `Binance top trader context: ${positioning.headline}.` : positioning.status === "green"
     ? `Derivatives positioning is bullish (${translateText(positioning.headline, "en")}), while concentrated leverage can amplify reversals.`
     : "Derivatives positioning has not formed a clear directional signal.";
   return `The dashboard currently confirms ${counts.green}/${data.total} active signals; valid coverage ${data.coverage}/${data.total}, ${data.pending} pending update or verification. ${data.pending ? "Coverage is incomplete; no overall direction is confirmed." : `${counts.red} current red flags indicate ${direction}.`} Capital indicators have ${capitalGreen}/${capital.length} active signals among eligible readings; assess ETF flows, stablecoin supply and mNAV separately. Sentiment is ${mood}. ${structure}`;

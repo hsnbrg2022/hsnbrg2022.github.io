@@ -1,4 +1,4 @@
-import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261201-mnav-provider";
+import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261203-positioning";
 import { DAILY_BASELINE_KEY, dailyBaselineView, saveDailyBaseline } from "./daily-baseline.js?v=20261023-gold";
 import { mnavBasisQuality, mnavHealthRows } from "./mnav-source.js?v=20261114-mnav-copy";
 import { etfHealthRows } from "./etf-health.js?v=20261003-health";
@@ -6,7 +6,7 @@ import { detectLocalMaintenance } from "./maintenance-mode.js?v=20261023-local-p
 import { applyEtfDatasetToDashboard, refreshPublicDashboard } from "./public-refresh.js?v=20261117-gold-terms";
 import { nextEtfTradingDate } from "./scripts/manual-etf-flow.mjs?v=20260906-5";
 import { ETF_STORAGE_KEY, ETF_LEGACY_KEY, emptyEtfEdits, readEtfEdits, saveEtfEdit, mergeEtfEdits, migrateEtfSelection } from "./etf-overrides.js?v=20260906-5";
-import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261117-gold-spot";
+import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261203-positioning";
 import { briefingApiOrigin, validateBriefingReport } from "./briefing-state.js?v=20261201-briefing-2h";
 import { fetchMarketSnapshot, marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261201-etf";
 
@@ -22,8 +22,6 @@ const SECTION_META = {
 let dashboard;
 let refreshState = null;
 let dailyHistorySaveFailed = false;
-let browserNoticeKey = "";
-let hasBrowserPositioning = false;
 const dailyHistoryStorage = {
   getItem: key => localStorage.getItem(key),
   setItem: (key, value) => localStorage.setItem(key, value)
@@ -32,8 +30,6 @@ let language = getInitialLanguage();
 let publishedEtfDataset;
 let currentEtfDataset;
 let editingEtfDate = "";
-let publishedPositioningCard;
-let publishedDataMode;
 let activeIndicatorTooltip;
 let IS_LOCAL_MAINTENANCE = false;
 let HAS_LOCAL_REFRESH_PROGRESS = false;
@@ -52,7 +48,6 @@ const BRIEFING_ERRORS = {
   DEEPSEEK_429: "briefingRateLimit", DEEPSEEK_TIMEOUT: "briefingTimeout", BRIEFING_BUSY: "briefingBusy",
   BRIEFING_QUOTA: "briefingQuota", BRIEFING_COOLDOWN: "briefingCooldown"
 };
-const POSITIONING_STORAGE_KEY = "crypto-signal-tracker:positioning-v1";
 const $ = (selector) => document.querySelector(selector);
 
 function escapeHtml(value = "") {
@@ -165,7 +160,7 @@ function applyStaticTranslations() {
   $("#resetPositioning").textContent = t(language, "reset");
   $("#cancelPositioning").textContent = t(language, "cancel");
   $("#savePositioning").textContent = t(language, IS_LOCAL_MAINTENANCE ? "saveAndSync" : "saveBrowser");
-  $("#resetPositioning").hidden = IS_LOCAL_MAINTENANCE;
+  $("#resetPositioning").hidden = true;
   $("#closePositioning").ariaLabel = t(language, "close");
   $("#etfDialogTitle").textContent = t(language, "etfMaintenanceTitle");
   $("#etfDialogNote").textContent = t(language, IS_LOCAL_MAINTENANCE ? "etfLocalNote" : "etfBrowserNote");
@@ -244,7 +239,15 @@ function renderCard(card) {
     ? `<a href="${escapeHtml(card.source.url)}" target="_blank" rel="noreferrer"${fetchedAt}>${escapeHtml(card.source.label)} ↗</a>`
     : `<span>${escapeHtml(card.source?.label || t(language, "sourceMissing"))}</span>`;
   const dataAsOf = card.dataAsOf ? card.dataAsOf.replaceAll("-", "/") : "—";
-  const refreshLabel = card.id === 3 && card.refreshStatus === "failed"
+  const refreshLabel = card.publicPositioning
+    ? card.positioning
+      ? `<i class="snapshot-dot"></i> ${t(language, "positioningAutoRefresh", { time:
+        new Intl.DateTimeFormat(language === "en" ? "en-GB" : "zh-CN", {
+          month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Shanghai"
+        }).format(new Date(card.positioning.observedAt))
+      })}`
+      : `<i class="stale-dot"></i> ${t(language, "positioningAutoWaiting")}`
+    : card.id === 3 && card.refreshStatus === "failed"
     ? `<i class="stale-dot"></i> ${t(language, "stablecoinSevenDayFailed")}`
     : card.id === 1 && card.dataAsOf
     ? card.refreshStatus === "failed"
@@ -269,7 +272,7 @@ function renderCard(card) {
     : t(language, "manual");
   const maintenanceButton = card.id === 1
     ? `<button class="maintenance-button" type="button" data-maintain-etf>${t(language, "maintain")}</button>`
-    : card.id === 9
+    : card.id === 9 && IS_LOCAL_MAINTENANCE
       ? `<button class="maintenance-button" type="button" data-maintain-positioning>${t(language, "maintain")}</button>`
       : "";
   const helpKey = indicatorHelpKeyForCard(card.id);
@@ -278,7 +281,7 @@ function renderCard(card) {
     <dl>${(isMnav ? mnavHealthRows(card) : etfHealthRows(card)).map(([label, value, key]) => `<dt>${t(language, label)}</dt><dd>${escapeHtml(value == null ? t(language, key || "healthUnknown") : translateText(value, language))}</dd>`).join("")}</dl>
     <p>${t(language, isMnav ? "healthReadOnlyNote" : "etfHealthReadOnlyNote")}</p></details>` : "";
   return `
-    <article class="signal-card status-${displayStatus}${card.id === 1 ? " etf-card" : isMnav ? " mnav-card" : isGold ? " gold-card" : ""}">
+    <article class="signal-card status-${displayStatus}${card.id === 1 ? " etf-card" : isMnav ? " mnav-card" : isGold ? " gold-card" : card.publicPositioning ? " auto-positioning-card" : ""}">
       <div class="signal-topline">
         <span class="signal-number">${String(card.id).padStart(2, "0")}</span>
         <span class="status-chip"><i>${statusIcon}</i>${badgeLabel}${badgeScore}</span>
@@ -295,7 +298,7 @@ function renderCard(card) {
       ${card.id === 3 && card.stablecoinAux ? `<p class="quality-note">${escapeHtml(t(language, "stablecoinAux", {
         change: `${card.stablecoinAux.change >= 0 ? "+" : ""}${card.stablecoinAux.change.toFixed(2)}%`, total: formatMoney(card.stablecoinAux.total, 0), date: card.stablecoinAux.asOf || t(language, "marketTimeUnknown")
       }))}</p>` : ""}
-      ${!isMnav || mnavPending ? `<p class="quality-note ${card.quality?.eligible ? "" : "needs-review"}">${t(language, card.quality?.reason || (card.quality?.eligible ? "qualityFresh" : card.quality?.state === "stale" ? "qualityStale" : "qualityUnknown"))}${card.browserEditCount ? ` · ${t(language, "etfEditsCount", { count: card.browserEditCount })}` : ""}</p>` : ""}
+      ${!isMnav || mnavPending ? `<p class="quality-note ${card.quality?.eligible || card.publicPositioning && card.positioning ? "" : "needs-review"}">${t(language, card.quality?.reason || (card.quality?.eligible ? "qualityFresh" : card.quality?.state === "stale" ? "qualityStale" : "qualityUnknown"))}${card.browserEditCount ? ` · ${t(language, "etfEditsCount", { count: card.browserEditCount })}` : ""}</p>` : ""}
       ${isMnav ? "" : health}
       <div class="signal-footer">
         ${isMnav ? health : `<span title="${escapeHtml(card.refreshStatus === "failed" ? t(language, "refreshFailed") : translateText(card.refreshMessage || "", language))}">${refreshLabel}</span>`}
@@ -406,7 +409,7 @@ function renderTracker(data) {
       <span class="tracker-status tracker-${card.status}">${STATUS[card.status].icon}</span>
       <b>${String(card.id).padStart(2, "0")}</b>
       <span>${escapeHtml(card.shortName)}</span>
-      <em>${escapeHtml(card.change || "—")}${card.quality?.eligible ? "" : ` · ${t(language, "qualityPending")}`}</em>
+      <em>${escapeHtml(card.change || "—")}${card.quality?.eligible || card.publicPositioning && card.positioning ? "" : ` · ${t(language, "qualityPending")}`}</em>
     </div>`).join("");
   $("#statusLegend").innerHTML = ["green", "yellow", "red", "off"].map((key) => `
     <div><i class="legend-${key}"></i><strong>${data.counts[key]}</strong><span>${statusLabel(language, key)}</span></div>`).join("");
@@ -445,7 +448,7 @@ function renderMarketSource(selector, source, quality) {
 }
 
 function dashboardView() {
-  return deriveDashboard({...dailyBaselineView(dashboard,dailyHistoryStorage),marketSnapshot:publicMarketSnapshot});
+  return deriveDashboard({...dailyBaselineView(dashboard,dailyHistoryStorage),marketSnapshot:publicMarketSnapshot,publicPositioning:!IS_LOCAL_MAINTENANCE});
 }
 
 function render() {
@@ -490,8 +493,6 @@ function render() {
   renderAiBriefing();
   bindIndicatorTooltips();
   renderEtfArchive();
-  $("#browserStorageNotice").hidden = !browserNoticeKey;
-  $("#browserStorageNotice").textContent = browserNoticeKey ? t(language, browserNoticeKey) : "";
 }
 
 async function api(url, options = {}) {
@@ -597,10 +598,8 @@ async function performRefresh({ automatic }) {
   refreshState = { completed: 0, total: null };
   renderRefreshProgress();
   if (automatic) $("#updatedAt").textContent = t(language, "syncing");
-  if (publicBriefingOrigin) {
-    void refreshMarketSnapshot();
-    void refreshGoldSnapshot();
-  }
+  const snapshotRefresh = publicBriefingOrigin ? refreshMarketSnapshot() : null;
+  if (publicBriefingOrigin) void refreshGoldSnapshot();
   const started = cloneValue(dashboard);
   try {
     const result = IS_LOCAL_MAINTENANCE
@@ -615,9 +614,6 @@ async function performRefresh({ automatic }) {
         } else renderRefreshProgress();
       } });
     if (result.etfDataset) publishedEtfDataset = cloneValue(result.etfDataset);
-    if (!IS_LOCAL_MAINTENANCE && hasBrowserPositioning) {
-      result.data.dataMode = result.warnings.length ? "本地维护 + 混合数据" : "本地维护 + 实时数据";
-    }
     dashboard = mergeRefreshView(dashboard, started, result.data);
     if (!IS_LOCAL_MAINTENANCE && publishedEtfDataset) composeBrowserEtf({ keepFailure: !result.etfDataset });
     if (IS_LOCAL_MAINTENANCE) {
@@ -625,6 +621,7 @@ async function performRefresh({ automatic }) {
       catch { /* Keep the last successfully loaded editor history. */ }
     }
     if ($("#etfDialog").open) renderEtfHistory(currentEtfDataset);
+    await snapshotRefresh;
     if (result.updated.length) {
       try {
         const save = () => saveDailyBaseline(dailyHistoryStorage, dashboard);
@@ -672,7 +669,6 @@ function renderMarketSnapshot() {
   const {btcEtf:etf,btcPositioning:positioning,strategyMnav:strategy,usdBasketEcb:basket} = snapshot.metrics;
   const rows = [
     etf && `BTC ETF · ${n(etf.flowUsdMillions)} USD M · ${etf.tradingDate}${etf.source ? " · " + etf.source : ""}`,
-    positioning && `Binance BTCUSDT · ${en ? "Top accounts / positions" : "大户账户比 / 持仓比"} ${n(positioning.accountRatio)} / ${n(positioning.positionRatio)} · ${positioning.observedAt.replace("T"," ").slice(0,16)} UTC`,
     strategy && (strategy.aligned
       ? `Strategy mNAV · ${n(strategy.aligned.mnav)}x · ${strategy.aligned.marketAsOf}`
       : strategy.reference
@@ -1050,26 +1046,10 @@ function resetEtfMaintenance() {
     localStorage.setItem(ETF_STORAGE_KEY, JSON.stringify({ ...emptyEtfEdits(), legacyReviewed: true }));
   } catch (error) { showToast(`${t(language, "saveFailed")}：${maintenanceError(error)}`, "error"); return; }
   composeBrowserEtf({ keepFailure: true });
-  dashboard.dataMode = hasBrowserPositioning
-    ? dashboard.dataMode.includes("实时") ? "本地维护 + 实时数据" : "本地维护 + 公开快照"
-    : dashboard.refreshChecks?.some((item) => item.status === "failed") ? "公开混合数据" : "公开实时数据";
+  dashboard.dataMode = dashboard.refreshChecks?.some((item) => item.status === "failed") ? "公开混合数据" : "公开实时数据";
   $("#etfDialog").close();
   render();
   showToast(t(language, "etfResetBrowser"), "success");
-}
-
-function applyPositioning(accountRatio, positionRatio, savedAt = new Date().toISOString()) {
-  const signal = derivePositioningSignal(accountRatio, positionRatio);
-  if (!signal) return false;
-  const target = dashboard.cards.find((item) => item.id === 9);
-  Object.assign(target, signal, {
-    source: { label: "访客手工维护", url: "https://www.binance.com/en/futures/BTCUSDT" },
-    marketFetchedAt: savedAt
-  });
-  dashboard.dataMode = dashboard.dataMode.includes("实时") ? "本地维护 + 实时数据" : "本地维护 + 公开快照";
-  hasBrowserPositioning = true;
-  browserNoticeKey = "";
-  return true;
 }
 
 function updateMaintenanceRatio() {
@@ -1079,6 +1059,7 @@ function updateMaintenanceRatio() {
 }
 
 function openPositioningMaintenance() {
+  if (!IS_LOCAL_MAINTENANCE) return;
   const target = dashboard.cards.find((item) => item.id === 9);
   const accountRatio = target.positioning?.accountRatio ?? ratioFromFacts(target.facts, "账户比");
   const positionRatio = target.positioning?.positionRatio ?? ratioFromFacts(target.facts, "仓位比");
@@ -1090,9 +1071,9 @@ function openPositioningMaintenance() {
 
 async function savePositioningMaintenance(event) {
   event.preventDefault();
+  if (!IS_LOCAL_MAINTENANCE) return;
   const accountRatio = Number($("#maintenanceAccountRatio").value);
   const positionRatio = Number($("#maintenancePositionRatio").value);
-  const savedAt = new Date().toISOString();
   if (!derivePositioningSignal(accountRatio, positionRatio)) {
     showToast(t(language, "invalidRatio"), "error");
     return;
@@ -1100,18 +1081,12 @@ async function savePositioningMaintenance(event) {
   const button = $("#savePositioning");
   button.disabled = true;
   try {
-    if (IS_LOCAL_MAINTENANCE) {
-      const result = await api("/api/positioning", {
-        method: "POST",
-        body: JSON.stringify({ accountRatio, positionRatio })
-      });
-      dashboard = mergeMaintenanceView(dashboard, result.data, 9);
-      showToast(`${t(language, "savedPositioningLocal")} · ${result.publishFiles.join(" + ")}`, "success", 7000);
-    } else {
-      localStorage.setItem(POSITIONING_STORAGE_KEY, JSON.stringify({ accountRatio, positionRatio, savedAt }));
-      applyPositioning(accountRatio, positionRatio, savedAt);
-      showToast(t(language, "savedPositioning"), "success");
-    }
+    const result = await api("/api/positioning", {
+      method: "POST",
+      body: JSON.stringify({ accountRatio, positionRatio })
+    });
+    dashboard = mergeMaintenanceView(dashboard, result.data, 9);
+    showToast(`${t(language, "savedPositioningLocal")} · ${result.publishFiles.join(" + ")}`, "success", 7000);
     $("#positioningDialog").close();
     render();
   } catch (error) {
@@ -1119,21 +1094,6 @@ async function savePositioningMaintenance(event) {
   } finally {
     button.disabled = false;
   }
-}
-
-function resetPositioningMaintenance() {
-  try { localStorage.removeItem(POSITIONING_STORAGE_KEY); }
-  catch (error) { showToast(`${t(language, "saveFailed")}：${maintenanceError(error)}`, "error"); return; }
-  hasBrowserPositioning = false;
-  browserNoticeKey = "";
-  const index = dashboard.cards.findIndex((item) => item.id === 9);
-  dashboard.cards[index] = typeof structuredClone === "function"
-    ? structuredClone(publishedPositioningCard)
-    : JSON.parse(JSON.stringify(publishedPositioningCard));
-  dashboard.dataMode = publishedDataMode;
-  $("#positioningDialog").close();
-  render();
-  showToast(t(language, "resetPositioning"), "success");
 }
 
 function buildReport() {
@@ -1191,17 +1151,6 @@ async function init() {
       HAS_AI_BRIEFING = value.maintenance?.briefing === true;
     } });
     dashboard = await api(IS_LOCAL_MAINTENANCE ? "/api/dashboard" : `./dashboard.json?v=${Date.now()}`);
-    publishedPositioningCard = cloneValue(dashboard.cards.find((item) => item.id === 9));
-    publishedDataMode = dashboard.dataMode;
-    if (!IS_LOCAL_MAINTENANCE) {
-      try {
-        const saved = JSON.parse(localStorage.getItem(POSITIONING_STORAGE_KEY));
-        if (saved && !applyPositioning(saved.accountRatio, saved.positionRatio, saved.savedAt)) browserNoticeKey = "browserCacheUnavailable";
-      } catch {
-        // Preserve unreadable personal data; do not delete it or block the dashboard.
-        browserNoticeKey = "browserCacheUnavailable";
-      }
-    }
     // Show the saved dashboard before the optional ETF history request settles.
     // Keep its original timestamps; only the subsequent refresh reports new checks.
     render();
@@ -1263,7 +1212,6 @@ $("#etfDialog").addEventListener("click", (event) => {
 $("#positioningForm").addEventListener("submit", savePositioningMaintenance);
 $("#maintenanceAccountRatio").addEventListener("input", updateMaintenanceRatio);
 $("#maintenancePositionRatio").addEventListener("input", updateMaintenanceRatio);
-$("#resetPositioning").addEventListener("click", resetPositioningMaintenance);
 $("#closePositioning").addEventListener("click", () => $("#positioningDialog").close());
 $("#cancelPositioning").addEventListener("click", () => $("#positioningDialog").close());
 $("#positioningDialog").addEventListener("click", (event) => {

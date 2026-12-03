@@ -375,3 +375,5 @@ button.etf-history-row:hover { border-color: var(--line-bright); background: rgb
 .gold-evidence dl { display: block; }
 .gold-evidence dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 8px; margin: 6px 0; }
 .gold-evidence small { display: block; }
+
+.auto-positioning-card .signal-footer { position: static; margin-top: 10px; flex-wrap: wrap; }

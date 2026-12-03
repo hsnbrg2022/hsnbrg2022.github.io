@@ -128,3 +128,26 @@ test("延迟刷新不能覆盖期间保存的 ETF 与多空比，其余行情继
   assert.equal(result.date, current.date);
   assert.equal(result.dataMode, current.dataMode);
 });
+
+test("public positioning shows two aligned five-minute ratios and drops past readings without scoring", async () => {
+  const fixture = JSON.parse(await readFile(new URL("../dashboard.json", import.meta.url), "utf8"));
+  const now = new Date("2026-12-03T06:47:00Z");
+  const observedAt = "2026-12-03T06:45:00.000Z";
+  const snapshot = {
+    schemaVersion: 1, version: 1158, generatedAt: "2026-12-03T06:46:00.000Z",
+    metrics: { btcPositioning: { instrument: "BTCUSDT", observedAt, accountRatio: 4.9172, positionRatio: 2.0427 } }
+  };
+  const publicData = { ...fixture, publicPositioning: true, marketSnapshot: snapshot };
+  const live = deriveDashboard(publicData, now);
+  const card = live.cards.find(({ id }) => id === 9);
+  assert.deepEqual(card.facts.slice(0, 2), ["大户账户多空比 4.9172", "大户持仓多空比 2.0427"]);
+  assert.equal(card.positioning.observedAt, observedAt);
+  assert.equal(card.quality.eligible, false);
+  assert.match(live.summary, /币安大户仓位参考/);
+  const old = deriveDashboard(publicData, new Date("2026-12-03T07:01:00Z")).cards.find(({ id }) => id === 9);
+  assert.deepEqual(old.facts, []);
+  assert.equal(old.positioning, null);
+  assert.equal(old.quality.reason, "positioningAutoPending");
+  assert.equal(deriveDashboard({ ...fixture, marketSnapshot: snapshot }, now).cards.find(({ id }) => id === 9).headline,
+    fixture.cards.find(({ id }) => id === 9).headline);
+});

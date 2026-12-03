@@ -118,14 +118,15 @@ export function buildSummary(data) {
   const total = data.cards.length;
   const capital = eligible.filter((card) => card.section === "capital");
   const capitalGreen = capital.filter((card) => card.status === "green").length;
-  const positioning = eligible.find((card) => card.id === 9);
+  const positioning = data.cards.find(card => card.id === 9 && (card.quality?.eligible || card.publicPositioning && card.positioning));
   const direction = counts.red === 0 && counts.green >= 5 ? "偏多主导" : counts.red >= 3 ? "风险主导" : "多空拉锯";
   const basic = `看板当期确认 ${counts.green}/${total} 项触发，有效覆盖 ${eligible.length}/${total}，${total - eligible.length} 项待更新或核验。${eligible.length < total ? "覆盖不完整，不作全局方向确认。" : `当期 ${counts.red} 项红灯，整体维持${direction}。`}`;
   const money = `资金面当期 ${capitalGreen}/3 项触发（有效覆盖 ${capital.length}/3），需结合 ETF 净流量、稳定币供给与 mNAV 分别判断。`;
   const mood = !data.marketQuality?.fng.eligible ? "情绪数据待更新或核验，暂不作当前情绪判断。" : data.market.fng >= 70
     ? `情绪面处于${marketHeat(data.market.fng).label}，需留意追高风险。`
     : `情绪面处于${marketHeat(data.market.fng).label}，尚未进入极端拥挤区。`;
-  const structure = !positioning ? "多空比待更新或核验，暂不作结构判断。" : positioning.status === "green"
+  const structure = !positioning ? "多空比待更新或核验，暂不作结构判断。" : positioning.publicPositioning
+    ? `币安大户仓位参考：${positioning.headline}。` : positioning.status === "green"
     ? `衍生品结构偏多（${positioning.headline}），但需防范杠杆集中后的反向波动。`
     : `衍生品结构尚未形成一致方向。`;
   return [basic, money, mood, structure].join("");
@@ -183,9 +184,35 @@ export function mergeMaintenanceView(current, saved, id) {
 }
 
 export function deriveDashboard(data, now = new Date()) {
-  const strategy = marketSnapshotView(data.marketSnapshot,{now})?.metrics.strategyMnav;
-  const { cards, coverage } = assessCards(data.cards.map(card => applyStrategySnapshot(card,strategy)), now);
-  const counts = statusCounts(cards.filter((card) => card.quality.eligible));
+  const metrics = marketSnapshotView(data.marketSnapshot, { now })?.metrics;
+  const assessedCards = assessCards(data.cards.map(card => applyStrategySnapshot(card, metrics?.strategyMnav)), now).cards;
+  const cards = assessedCards.map(card => {
+    if (card.id !== 9 || !data.publicPositioning) return card;
+    const reading = metrics?.btcPositioning;
+    const signal = reading && derivePositioningSignal(reading.accountRatio, reading.positionRatio);
+    return {
+      ...card, ...signal, publicPositioning: true, refresh: "auto",
+      status: signal?.status ?? "off",
+      headline: signal?.headline ?? "等待同一档币安大户数据",
+      detail: signal?.detail ?? "账户比和持仓比需来自同一个 5 分钟档。",
+      facts: reading ? [
+        `大户账户多空比 ${reading.accountRatio.toFixed(4)}`,
+        `大户持仓多空比 ${reading.positionRatio.toFixed(4)}`,
+        `仓帐比 ${reading.bookAccountRatio.toFixed(4)}`
+      ] : [],
+      change: signal?.change ?? "",
+      positioning: reading ?? null,
+      source: { label: "Binance USDⓈ-M BTCUSDT", url: "https://www.binance.com/en/futures/BTCUSDT" },
+      marketFetchedAt: reading?.observedAt ?? null,
+      dataAsOf: reading?.observedAt ?? null,
+      refreshStatus: reading ? "snapshot" : "failed",
+      quality: { eligible: false, state: reading ? "fresh" : "unknown", asOf: reading?.observedAt ?? null,
+        reason: reading ? "positioningAutoContext" : "positioningAutoPending" }
+    };
+  });
+  const eligible = cards.filter(card => card.quality.eligible);
+  const coverage = eligible.length;
+  const counts = statusCounts(eligible);
   const marketQuality = assessMarket(data.market, now);
   const assessed = { ...data, cards, marketQuality };
   return {
@@ -196,7 +223,7 @@ export function deriveDashboard(data, now = new Date()) {
     score: counts.green,
     total: data.cards.length,
     heat: marketQuality.fng.eligible ? marketHeat(data.market.fng) : { label: "待更新/核验", tone: "neutral" },
-    risks: buildRisks({ ...assessed, cards: cards.filter((card) => card.quality.eligible) }),
+    risks: buildRisks({ ...assessed, cards: eligible }),
     summary: buildSummary(assessed)
   };
 }
