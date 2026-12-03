@@ -96,7 +96,7 @@ const MESSAGES = {
     maintain: "手动维护", manual: "手动口径", publishedRefresh: "发布时已刷新", visitorRefresh: "访客刚刚刷新", refreshFailed: "刷新失败 · 保留最近值", mnavAuto: "交易日自动更新",
     positioningAutoRefresh: "5 分钟档 · {time} 北京时间",
     positioningAutoWaiting: "等待币安更新",
-    positioningAutoContext: "币安大户仓位参考 · 不计分",
+    positioningAutoContext: "币安大户同档数据 · 参与评分",
     positioningAutoPending: "未取得 15 分钟内的完整配对",
     positioningTitle: "手动维护多空比", positioningNote: "只需填写账户比与仓位比；仓帐比、信号等级和解读将自动计算。数据仅保存在当前浏览器，不会影响其他访客。",
     positioningLocalNote: "只需填写账户比与仓位比；仓帐比、信号等级和解读将自动计算。保存会同步更新 GitHub Pages 发布快照。",
@@ -186,7 +186,7 @@ const MESSAGES = {
     maintain: "Maintain", manual: "Manual", publishedRefresh: "Refreshed at publish", visitorRefresh: "Just refreshed", refreshFailed: "Refresh failed · Using last value", mnavAuto: "Updated automatically each trading day",
     positioningAutoRefresh: "5-min observation · {time} UTC+8",
     positioningAutoWaiting: "Awaiting Binance data",
-    positioningAutoContext: "Binance top trader context · Unscored",
+    positioningAutoContext: "Matched Binance top trader data · Scoring eligible",
     positioningAutoPending: "No matched pair within the last 15 minutes",
     positioningTitle: "Maintain long/short ratios", positioningNote: "Enter the account ratio and position ratio. The position/account ratio, signal tier and interpretation are calculated automatically. Values are stored only in this browser.",
     positioningLocalNote: "Enter the account and position ratios. The derived ratio and signal are calculated automatically, then synced to the GitHub Pages snapshot.",
@@ -207,6 +207,15 @@ const MESSAGES = {
 
 const INDICATOR_HELP = {
   zh: {
+    topTraderPositioning: {
+      title: "币安大户多空比",
+      summary: "账户比看做多与做空的大户账户数。持仓比看两边的持仓量。仓帐比等于持仓比除以账户比。",
+      points: [
+        "S+（绿灯，加 1 分）：账户比 ≤ 1.15、持仓比 ≥ 1.50、仓帐比 ≥ 1.40，三项同时满足。",
+        "账户比和持仓比都 ≥ 1.50，显示「多头拥挤」，得 0 分。其余组合显示「结构中性」，得 0 分。",
+        "自动数据来自币安 BTCUSDT 永续同一档 5 分钟快照。配对不完整或超过 15 分钟时，显示待更新，退出当期评分。"
+      ]
+    },
     btcEtfFlows: {
       title: "BTC ETF 资金流",
       summary: "汇总美国现货比特币 ETF 每个交易日的净申购与净赎回，用于观察机构配置资金方向。",
@@ -266,6 +275,15 @@ const INDICATOR_HELP = {
     }
   },
   en: {
+    topTraderPositioning: {
+      title: "Binance Top Trader Long/Short Ratios",
+      summary: "The account ratio compares the number of long and short accounts. The position ratio compares the size of their positions. Position/account divides the position ratio by the account ratio.",
+      points: [
+        "S+ (green, +1 point) requires all three: account ratio ≤ 1.15, position ratio ≥ 1.50, and position/account ≥ 1.40.",
+        "When both the account and position ratios are ≥ 1.50, the card shows crowded longs and scores 0. Other combinations are neutral and score 0.",
+        "Automatic readings use the same five-minute Binance BTCUSDT perpetual observation. An incomplete pair or a reading more than 15 minutes old is excluded from scoring."
+      ]
+    },
     btcEtfFlows: {
       title: "BTC ETF Flows",
       summary: "Aggregates daily net subscriptions and redemptions across U.S. spot Bitcoin ETFs to track institutional allocation demand.",
@@ -326,7 +344,7 @@ const INDICATOR_HELP = {
   }
 };
 
-const CARD_HELP_KEYS = { 1: "btcEtfFlows", 2: "strategyMnav", 4: "fedOfficialStance", 7: "mvrv", 8: "puell" };
+const CARD_HELP_KEYS = { 1: "btcEtfFlows", 2: "strategyMnav", 4: "fedOfficialStance", 7: "mvrv", 8: "puell", 9: "topTraderPositioning" };
 
 export function indicatorHelp(language, key) {
   return INDICATOR_HELP[language]?.[key] ?? INDICATOR_HELP.zh[key] ?? null;

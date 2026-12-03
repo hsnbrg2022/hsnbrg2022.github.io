@@ -1,6 +1,6 @@
 import { assessCards, assessMarket } from "./data-quality.js?v=20261201-mnav-provider";
 import { trueMarketMeanDay } from "./true-market-mean.js?v=20260913-1";
-import { applyStrategySnapshot, marketSnapshotView } from "./shared-market-snapshot.js?v=20261201-mnav-provider";
+import { applyStrategySnapshot, marketSnapshotView } from "./shared-market-snapshot.js?v=20261203-positioning-score";
 
 export const STATUS = {
   green: { icon: "✓", emoji: "✅", label: "触发", score: 1 },
@@ -206,7 +206,7 @@ export function deriveDashboard(data, now = new Date()) {
       marketFetchedAt: reading?.observedAt ?? null,
       dataAsOf: reading?.observedAt ?? null,
       refreshStatus: reading ? "snapshot" : "failed",
-      quality: { eligible: false, state: reading ? "fresh" : "unknown", asOf: reading?.observedAt ?? null,
+      quality: { eligible: reading?.scoreEligible === true, state: reading ? "fresh" : "unknown", asOf: reading?.observedAt ?? null,
         reason: reading ? "positioningAutoContext" : "positioningAutoPending" }
     };
   });

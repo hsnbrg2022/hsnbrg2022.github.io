@@ -92,6 +92,12 @@ test("指标说明与网页指标严格对应且提供中英文内容", () => {
   assert.equal(indicatorHelpKeyForCard(7), "mvrv");
   assert.equal(indicatorHelpKeyForCard(8), "puell");
   assert.equal(indicatorHelpKeyForCard(2), "strategyMnav");
+  const positioningKey = indicatorHelpKeyForCard(9);
+  assert.equal(positioningKey, "topTraderPositioning");
+  for (const language of ["zh", "en"]) {
+    const rules = indicatorHelp(language, positioningKey).points.join(" ");
+    for (const label of ["1.15", "1.50", "1.40", "15"]) assert.ok(rules.includes(label));
+  }
 
   const zhMvrv = indicatorHelp("zh", indicatorHelpKeyForCard(7));
   const enMvrv = indicatorHelp("en", indicatorHelpKeyForCard(7));

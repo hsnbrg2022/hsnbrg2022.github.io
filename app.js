@@ -1,4 +1,4 @@
-import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261203-positioning";
+import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261203-positioning-score";
 import { DAILY_BASELINE_KEY, dailyBaselineView, saveDailyBaseline } from "./daily-baseline.js?v=20261023-gold";
 import { mnavBasisQuality, mnavHealthRows } from "./mnav-source.js?v=20261114-mnav-copy";
 import { etfHealthRows } from "./etf-health.js?v=20261003-health";
@@ -6,9 +6,9 @@ import { detectLocalMaintenance } from "./maintenance-mode.js?v=20261023-local-p
 import { applyEtfDatasetToDashboard, refreshPublicDashboard } from "./public-refresh.js?v=20261117-gold-terms";
 import { nextEtfTradingDate } from "./scripts/manual-etf-flow.mjs?v=20260906-5";
 import { ETF_STORAGE_KEY, ETF_LEGACY_KEY, emptyEtfEdits, readEtfEdits, saveEtfEdit, mergeEtfEdits, migrateEtfSelection } from "./etf-overrides.js?v=20260906-5";
-import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261203-positioning";
+import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261203-positioning-score";
 import { briefingApiOrigin, validateBriefingReport } from "./briefing-state.js?v=20261201-briefing-2h";
-import { fetchMarketSnapshot, marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261201-etf";
+import { fetchMarketSnapshot, marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261203-positioning-score";
 
 import { goldCardView } from "./gold-card.js?v=20261202";
 
@@ -115,6 +115,7 @@ function bindIndicatorTooltips() {
     if (wrapper.dataset.bound) return;
     wrapper.dataset.bound = "true";
     wrapper.addEventListener("mouseenter", () => openIndicatorTooltip(wrapper));
+    wrapper.querySelector(".indicator-help-button")?.addEventListener("click", () => openIndicatorTooltip(wrapper));
     wrapper.addEventListener("mouseleave", () => {
       if (!wrapper.contains(document.activeElement)) closeIndicatorTooltip(wrapper);
     });
@@ -1171,6 +1172,13 @@ async function init() {
     showToast(`${language === "en" ? "Unable to load dashboard" : "无法载入看板"}：${maintenanceError(error)}`, "error", 8000);
   }
 }
+
+document.addEventListener("click", event => {
+  if (activeIndicatorTooltip && !activeIndicatorTooltip.contains(event.target)) closeIndicatorTooltip(activeIndicatorTooltip);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeIndicatorTooltip(activeIndicatorTooltip);
+});
 
 $("#refreshButton").addEventListener("click", refreshData);
 $("#updateBriefingButton").addEventListener("click", updateBriefing);

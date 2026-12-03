@@ -129,7 +129,7 @@ test("延迟刷新不能覆盖期间保存的 ETF 与多空比，其余行情继
   assert.equal(result.dataMode, current.dataMode);
 });
 
-test("public positioning shows two aligned five-minute ratios and drops past readings without scoring", async () => {
+test("public positioning applies legacy points only to fresh, aligned five-minute pairs", async () => {
   const fixture = JSON.parse(await readFile(new URL("../dashboard.json", import.meta.url), "utf8"));
   const now = new Date("2026-12-03T06:47:00Z");
   const observedAt = "2026-12-03T06:45:00.000Z";
@@ -142,9 +142,25 @@ test("public positioning shows two aligned five-minute ratios and drops past rea
   const card = live.cards.find(({ id }) => id === 9);
   assert.deepEqual(card.facts.slice(0, 2), ["大户账户多空比 4.9172", "大户持仓多空比 2.0427"]);
   assert.equal(card.positioning.observedAt, observedAt);
-  assert.equal(card.quality.eligible, false);
+  assert.equal(card.quality.eligible, true);
+  assert.equal(card.status, "yellow");
+  assert.equal(card.headline, "多头拥挤");
   assert.match(live.summary, /币安大户仓位参考/);
-  const old = deriveDashboard(publicData, new Date("2026-12-03T07:01:00Z")).cards.find(({ id }) => id === 9);
+  const onlyPosition = { ...publicData, cards: fixture.cards.filter(({ id }) => id === 9) };
+  const reading = snapshot.metrics.btcPositioning;
+  assert.equal(deriveDashboard(onlyPosition, now).score, 0);
+  for (const [accountRatio, positionRatio, points] of [[1.15, 1.61, 1], [1, 1.50, 1], [1.15, 1.60, 0], [1, 1.49, 0], [1.16, 1.7, 0]]) {
+    Object.assign(reading, { accountRatio, positionRatio });
+    const result = deriveDashboard(onlyPosition, now);
+    assert.equal(result.score, points);
+    assert.equal(result.coverage, 1);
+  }
+  Object.assign(reading, { accountRatio: 1.1, positionRatio: 1.6 });
+  assert.equal(deriveDashboard(onlyPosition, new Date("2026-12-03T07:00:00Z")).score, 1);
+  const expired = deriveDashboard(onlyPosition, new Date("2026-12-03T07:00:00.001Z"));
+  assert.equal(expired.score, 0);
+  assert.equal(expired.coverage, 0);
+  const old = expired.cards[0];
   assert.deepEqual(old.facts, []);
   assert.equal(old.positioning, null);
   assert.equal(old.quality.reason, "positioningAutoPending");

@@ -37,7 +37,7 @@ function positioningReading(row, now, generatedAt) {
     || Date.parse(observedAt) % (5*MINUTE) || age > 15*MINUTE || ![accountRatio,positionRatio].every(positive)) return null;
   const bookAccountRatio = positionRatio/accountRatio;
   if (!positive(bookAccountRatio)) return null;
-  return {instrument,observedAt,accountRatio,positionRatio,bookAccountRatio,source:"Binance USDⓈ-M",scoreEligible:false};
+  return {instrument,observedAt,accountRatio,positionRatio,bookAccountRatio,source:"Binance USDⓈ-M",scoreEligible:true};
 }
 
 function mnavReading(row, now, generatedAt) {
