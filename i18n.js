@@ -94,6 +94,9 @@ const MESSAGES = {
     bullishNoRed: "偏多主导 · 无红灯", redSignals: "出现 {count} 项风险信号", mixedSignals: "信号分化 · 保持观察",
     onchainFreeDirect: "免费公开日值 · 自动查询", onchainDirect: "官方日值 · 自动查询", onchainSnapshot: "日频自动快照", onchainPending: "等待自动数据",
     maintain: "手动维护", manual: "手动口径", publishedRefresh: "发布时已刷新", visitorRefresh: "访客刚刚刷新", refreshFailed: "刷新失败 · 保留最近值", mnavAuto: "交易日自动更新",
+    etfSharedAsOf: "服务器历史 · 截至 {date}",
+    etfSharedAwaiting: "截至 {date} · 下一交易日待齐报",
+    etfSharedPending: "等待服务器已校验的 ETF 历史",
     positioningAutoRefresh: "5 分钟档 · {time} 北京时间",
     positioningAutoWaiting: "等待币安更新",
     positioningAutoContext: "币安大户同档数据 · 参与评分",
@@ -184,6 +187,9 @@ const MESSAGES = {
     bullishNoRed: "Bullish bias · No red flags", redSignals: "{count} risk signal(s)", mixedSignals: "Mixed signals · Stay selective",
     onchainFreeDirect: "Free public daily data · Auto query", onchainDirect: "Official daily data · Auto query", onchainSnapshot: "Automatic daily snapshot", onchainPending: "Awaiting automatic data",
     maintain: "Maintain", manual: "Manual", publishedRefresh: "Refreshed at publish", visitorRefresh: "Just refreshed", refreshFailed: "Refresh failed · Using last value", mnavAuto: "Updated automatically each trading day",
+    etfSharedAsOf: "Server history through {date}",
+    etfSharedAwaiting: "Through {date} · Next session pending",
+    etfSharedPending: "Awaiting validated ETF history",
     positioningAutoRefresh: "5-min observation · {time} UTC+8",
     positioningAutoWaiting: "Awaiting Binance data",
     positioningAutoContext: "Matched Binance top trader data · Scoring eligible",
@@ -368,6 +374,8 @@ const CARD_NAMES = {
 };
 
 const EXACT_EN = new Map([
+  ["等待服务器 ETF 历史", "Awaiting server ETF history"],
+  ["收到已校验的交易日数据后更新。", "Updates when validated trading-session data arrives."],
   ["等待同一档币安大户数据", "Awaiting matched Binance top trader data"],
   ["账户比和持仓比需来自同一个 5 分钟档。", "Both ratios need to be from the same five-minute observation."],
   ["ExchangeRate-API 推导", "ExchangeRate-API derived"],

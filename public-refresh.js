@@ -288,11 +288,11 @@ export async function updateGold(data, fetchImpl) {
 
 const updateWma = (data, fetchImpl) => updateWeeklyMean(data, fetchImpl, new Date(), { snapshotFirst: true });
 
-export async function refreshPublicDashboard(input, { fetchImpl = globalThis.fetch, onProgress } = {}) {
+export async function refreshPublicDashboard(input, { fetchImpl = globalThis.fetch, onProgress, includeEtf = true } = {}) {
   const data = cloneDashboard(input), visible = cloneDashboard(input);
   let etfDataset;
   const tasks = [
-    ["ETF", () => updateEtf(data, fetchImpl, (value) => { etfDataset = value; })],
+    ...(includeEtf ? [["ETF", () => updateEtf(data, fetchImpl, (value) => { etfDataset = value; })]] : []),
     ["mNAV", () => updateMnavFromSnapshot(data, fetchImpl)],
     ["MVRV", () => updateOnchainFromSnapshot(data, 7, fetchImpl)],
     ["Puell", () => updateOnchainFromSnapshot(data, 8, fetchImpl)],

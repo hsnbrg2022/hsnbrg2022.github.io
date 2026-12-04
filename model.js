@@ -1,6 +1,7 @@
 import { assessCards, assessMarket } from "./data-quality.js?v=20261201-mnav-provider";
 import { trueMarketMeanDay } from "./true-market-mean.js?v=20260913-1";
-import { applyStrategySnapshot, marketSnapshotView } from "./shared-market-snapshot.js?v=20261203-positioning-score";
+import { etfSignal } from "./etf-core.js";
+import { applyStrategySnapshot, marketSnapshotView } from "./shared-market-snapshot.js?v=20261204-etf-history";
 
 export const STATUS = {
   green: { icon: "✓", emoji: "✅", label: "触发", score: 1 },
@@ -183,10 +184,32 @@ export function mergeMaintenanceView(current, saved, id) {
   };
 }
 
+function applyPublicEtfHistory(card, reading, now) {
+  const available = !!reading?.history?.length;
+  const observation = available ? reading.tradingDate : null;
+  const signal = available ? etfSignal({ rows: reading.history }, { now }) : {
+    status: "off", headline: "等待服务器 ETF 历史", facts: [],
+    detail: "收到已校验的交易日数据后更新。", change: "", continuity: null
+  };
+  return {
+    ...card, ...signal, publicEtf: true, browserEditCount: 0,
+    source: available ? { label: reading.source ?? "服务器 ETF 快照" } : null,
+    marketFetchedAt: observation, dataAsOf: observation,
+    refresh: "auto", refreshStatus: available ? "snapshot" : "failed",
+    refreshMessage: "", etfBackendHealth: null,
+    etfAwaitingDay: available && reading.expectedTradingDayDue,
+    quality: {
+      eligible: available && reading.scoreEligible, state: !available ? "unknown" : reading.scoreEligible ? "fresh" : "stale",
+      asOf: observation, reason: available ? null : "etfSharedPending"
+    }
+  };
+}
+
 export function deriveDashboard(data, now = new Date()) {
   const metrics = marketSnapshotView(data.marketSnapshot, { now })?.metrics;
   const assessedCards = assessCards(data.cards.map(card => applyStrategySnapshot(card, metrics?.strategyMnav)), now).cards;
   const cards = assessedCards.map(card => {
+    if (card.id === 1 && data.publicEtf) return applyPublicEtfHistory(card, metrics?.btcEtf, now);
     if (card.id !== 9 || !data.publicPositioning) return card;
     const reading = metrics?.btcPositioning;
     const signal = reading && derivePositioningSignal(reading.accountRatio, reading.positionRatio);

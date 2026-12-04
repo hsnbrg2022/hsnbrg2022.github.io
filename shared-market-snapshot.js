@@ -1,5 +1,6 @@
 import { isTradingDay, validTradingDate, tradingDaysSince } from "./trading-calendar.js";
 import { isSnapshotTime, marketSnapshotReference } from "./briefing-state.js";
+import { summarizeEtfFlows } from "./etf-core.js";
 import { strategyMnavStatus } from "./mnav-source.js?v=20261201-mnav-provider";
 
 export const MARKET_SNAPSHOT_METRICS = ["btcEtf", "btcPositioning", "strategyMnav", "usdBasketEcb"];
@@ -27,7 +28,22 @@ function etfReading(row, now) {
   const host = typeof row.source === "string" && URL.canParse(row.source) ? new URL(row.source).hostname : null;
   const source = (host && Object.hasOwn(ETF_SOURCES,host) ? ETF_SOURCES[host] : null)
     ?? (ETF_SOURCE_LABELS.has(row.source) ? row.source : null);
-  return {tradingDate,flowUsdMillions,source,disputedDates:[...new Set(disputedDates)].sort().slice(-12),scoreEligible:false};
+  const result = {tradingDate,flowUsdMillions,source,disputedDates:[...new Set(disputedDates)].sort().slice(-12),scoreEligible:false};
+  if (!Object.hasOwn(row, "history")) return result;
+  const { history } = row;
+  const disputes = new Set(disputedDates);
+  if (!Array.isArray(history) || history.length > 1000 || history.some((item, i) =>
+    isTradingDay(item?.date) !== true || !Number.isFinite(item?.flowUsdMillions)
+    || disputes.has(item.date) || (i > 0 && item.date <= history[i - 1].date))) return null;
+  const summary = summarizeEtfFlows(history);
+  if (!summary || summary.latest.date !== tradingDate || summary.latest.flowUsdMillions !== flowUsdMillions) return null;
+  const { direction, streak, cumulative, gapAfter, calendarUnknown, recent } = summary;
+  return {
+    ...result, history: history.map(({date, flowUsdMillions}) => ({date, flowUsdMillions})),
+    flowSummary: { direction, streak, cumulativeUsdMillions: Number(cumulative.toFixed(8)), gapAfter, calendarUnknown, recent },
+    expectedTradingDayDue: row.expectedTradingDayDue === true,
+    scoreEligible: row.eligible !== false && row.latestConflict !== true && row.scoreEligible !== false
+  };
 }
 
 function positioningReading(row, now, generatedAt) {

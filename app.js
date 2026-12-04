@@ -1,14 +1,14 @@
-import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261203-positioning-score";
+import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261204-etf-history";
 import { DAILY_BASELINE_KEY, dailyBaselineView, saveDailyBaseline } from "./daily-baseline.js?v=20261023-gold";
 import { mnavBasisQuality, mnavHealthRows } from "./mnav-source.js?v=20261114-mnav-copy";
 import { etfHealthRows } from "./etf-health.js?v=20261003-health";
 import { detectLocalMaintenance } from "./maintenance-mode.js?v=20261023-local-progress";
-import { applyEtfDatasetToDashboard, refreshPublicDashboard } from "./public-refresh.js?v=20261117-gold-terms";
+import { applyEtfDatasetToDashboard, refreshPublicDashboard } from "./public-refresh.js?v=20261204-etf-history";
 import { nextEtfTradingDate } from "./scripts/manual-etf-flow.mjs?v=20260906-5";
 import { ETF_STORAGE_KEY, ETF_LEGACY_KEY, emptyEtfEdits, readEtfEdits, saveEtfEdit, mergeEtfEdits, migrateEtfSelection } from "./etf-overrides.js?v=20260906-5";
-import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261203-positioning-score";
+import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261204-etf-history";
 import { briefingApiOrigin, validateBriefingReport } from "./briefing-state.js?v=20261201-briefing-2h";
-import { fetchMarketSnapshot, marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261203-positioning-score";
+import { fetchMarketSnapshot, marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261204-etf-history";
 
 import { goldCardView } from "./gold-card.js?v=20261202";
 
@@ -240,7 +240,11 @@ function renderCard(card) {
     ? `<a href="${escapeHtml(card.source.url)}" target="_blank" rel="noreferrer"${fetchedAt}>${escapeHtml(card.source.label)} ↗</a>`
     : `<span>${escapeHtml(card.source?.label || t(language, "sourceMissing"))}</span>`;
   const dataAsOf = card.dataAsOf ? card.dataAsOf.replaceAll("-", "/") : "—";
-  const refreshLabel = card.publicPositioning
+  const refreshLabel = card.publicEtf
+    ? card.dataAsOf
+      ? `<i class="snapshot-dot"></i> ${t(language, card.etfAwaitingDay ? "etfSharedAwaiting" : "etfSharedAsOf", {date: dataAsOf})}`
+      : `<i class="stale-dot"></i> ${t(language, "etfSharedPending")}`
+    : card.publicPositioning
     ? card.positioning
       ? `<i class="snapshot-dot"></i> ${t(language, "positioningAutoRefresh", { time:
         new Intl.DateTimeFormat(language === "en" ? "en-GB" : "zh-CN", {
@@ -271,14 +275,14 @@ function renderCard(card) {
         ? `<i class="live-dot"></i> ${t(language, "visitorRefresh")}`
         : `<i class="live-dot"></i> ${t(language, "publishedRefresh")}`
     : t(language, "manual");
-  const maintenanceButton = card.id === 1
+  const maintenanceButton = card.id === 1 && !card.publicEtf
     ? `<button class="maintenance-button" type="button" data-maintain-etf>${t(language, "maintain")}</button>`
     : card.id === 9 && IS_LOCAL_MAINTENANCE
       ? `<button class="maintenance-button" type="button" data-maintain-positioning>${t(language, "maintain")}</button>`
       : "";
   const helpKey = indicatorHelpKeyForCard(card.id);
   const headlineHelp = card.id === 8 && /SOPR/i.test(card.headline) ? renderIndicatorHelp("sopr", `card-${card.id}-sopr`) : "";
-  const health = [1, 2].includes(card.id) && card.mnavMode !== "provider-reported" ? `<details class="collection-health quality-note"><summary>${t(language, isMnav ? "mnavDetails" : "healthTitle")}</summary>
+  const health = !card.publicEtf && [1, 2].includes(card.id) && card.mnavMode !== "provider-reported" ? `<details class="collection-health quality-note"><summary>${t(language, isMnav ? "mnavDetails" : "healthTitle")}</summary>
     <dl>${(isMnav ? mnavHealthRows(card) : etfHealthRows(card)).map(([label, value, key]) => `<dt>${t(language, label)}</dt><dd>${escapeHtml(value == null ? t(language, key || "healthUnknown") : translateText(value, language))}</dd>`).join("")}</dl>
     <p>${t(language, isMnav ? "healthReadOnlyNote" : "etfHealthReadOnlyNote")}</p></details>` : "";
   return `
@@ -290,7 +294,7 @@ function renderCard(card) {
       </div>
       <div class="signal-title-row"><h3>${escapeHtml(card.title)}</h3>${helpKey ? renderIndicatorHelp(helpKey, `card-${card.id}`) : ""}</div>
       ${isGold ? renderGoldCard(card) : `<strong class="signal-headline">${escapeHtml(card.headline)}${headlineHelp}</strong>
-      ${card.id === 9 ? "" : renderTaskCheck({ 1: "ETF", 2: "mNAV", 3: "稳定币", 4: "Fed", 5: "DXY", 6: "黄金", 7: "MVRV", 8: "Puell" }[card.id])}
+      ${card.id === 9 || card.publicEtf ? "" : renderTaskCheck({ 1: "ETF", 2: "mNAV", 3: "稳定币", 4: "Fed", 5: "DXY", 6: "黄金", 7: "MVRV", 8: "Puell" }[card.id])}
       ${isMnav ? renderMnavReading(card, capitalReason) : `<div class="facts">${card.facts.map((fact, index) => {
         const factHelpKey = indicatorHelpKeyForFact(card.id, fact);
         return `<span>${escapeHtml(fact)}${factHelpKey ? renderIndicatorHelp(factHelpKey, `card-${card.id}-fact-${index}`) : ""}</span>`;
@@ -449,7 +453,7 @@ function renderMarketSource(selector, source, quality) {
 }
 
 function dashboardView() {
-  return deriveDashboard({...dailyBaselineView(dashboard,dailyHistoryStorage),marketSnapshot:publicMarketSnapshot,publicPositioning:!IS_LOCAL_MAINTENANCE});
+  return deriveDashboard({...dailyBaselineView(dashboard,dailyHistoryStorage),marketSnapshot:publicMarketSnapshot,publicPositioning:!IS_LOCAL_MAINTENANCE,publicEtf:!IS_LOCAL_MAINTENANCE});
 }
 
 function render() {
@@ -605,7 +609,7 @@ async function performRefresh({ automatic }) {
   try {
     const result = IS_LOCAL_MAINTENANCE
       ? await refreshLocalWithProgress()
-      : await refreshPublicDashboard(dashboard, { onProgress: progress => {
+      : await refreshPublicDashboard(dashboard, { includeEtf: false, onProgress: progress => {
         refreshState = progress;
         if (progress.data) {
           if (progress.etfDataset) publishedEtfDataset = cloneValue(progress.etfDataset);
@@ -1156,15 +1160,12 @@ async function init() {
     // Keep its original timestamps; only the subsequent refresh reports new checks.
     render();
     if (!IS_LOCAL_MAINTENANCE) void loadPublicBriefing();
-    try {
-      const etfResult = IS_LOCAL_MAINTENANCE
-        ? await api("/api/etf-flows")
-        : { dataset: await api(`./etf-flows.json?v=${Date.now()}`) };
-      publishedEtfDataset = cloneValue(etfResult.dataset);
-      currentEtfDataset = cloneValue(publishedEtfDataset);
-    } catch { /* A failed ETF request must not hide the rest of the dashboard. */ }
-    if (!IS_LOCAL_MAINTENANCE) {
-      composeBrowserEtf();
+    if (IS_LOCAL_MAINTENANCE) {
+      try {
+        const etfResult = await api("/api/etf-flows");
+        publishedEtfDataset = cloneValue(etfResult.dataset);
+        currentEtfDataset = cloneValue(publishedEtfDataset);
+      } catch { /* A failed ETF request must not hide the rest of the dashboard. */ }
     }
     render();
     await refreshData({ automatic: true });
