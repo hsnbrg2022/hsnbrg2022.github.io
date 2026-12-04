@@ -59,7 +59,7 @@ export function goldAnalysis(report, quote, now = new Date()) {
       risk: riskComplete ? strongRisk ? "strong" : riskSupport ? "support" : "mixed" : "pending"
     };
   }
-  return { price, live, asOf: price === null ? null : quote.asOf, sinceClose,
+  return { price, live, asOf: price === null ? null : quote.asOf, sinceClose, close: current ? latest : null,
     week: complete ? period(closes[0]) : null,
     day: closes.length >= 2 && Array.from(
       { length: (Date.parse(latest.date) - Date.parse(closes.at(-2).date)) / DAY - 1 },
@@ -69,7 +69,7 @@ export function goldAnalysis(report, quote, now = new Date()) {
 
 const copy = {
   zh: {
-    pending: "待确认", spot: "XAU/USD 现货", old: "最近报价", daily: "较上个日终", weekly: "近 5 个交易日",
+    pending: "待确认", spot: "XAU/USD 现货", closed: "XAU/USD 最近已确认日终", old: "最近报价", daily: "较上个日终", weekly: "近 5 个交易日",
     evidence: "查看依据", oneDay: "最近 1 个已完成交易日", dollar: "美元影响", rates: "实际利率影响",
     risk: "避险需求", fx: "ECB 美元篮子（近似）", eur: "欧元金价", jpy: "日元金价", ust: "美国 10 年期实际利率",
     spx: "标普 500", vix: "VIX", points: "点", bps: "基点", mixed: "方向未形成一致证据",
@@ -80,7 +80,7 @@ const copy = {
     method: "金价用 Gold API 的 UTC 日终收盘。欧元和日元金价按同日 ECB 参考汇率换算。"
   },
   en: {
-    pending: "Pending", spot: "XAU/USD spot", old: "Last quote", daily: "Since last daily close", weekly: "Last 5 trading days",
+    pending: "Pending", spot: "XAU/USD spot", closed: "XAU/USD last confirmed close", old: "Last quote", daily: "Since last daily close", weekly: "Last 5 trading days",
     evidence: "View evidence", oneDay: "Last completed trading day", dollar: "US dollar", rates: "Real yields",
     risk: "Haven demand", fx: "ECB dollar basket (proxy)", eur: "Gold in EUR", jpy: "Gold in JPY", ust: "10-year US real yield",
     spx: "S&P 500", vix: "VIX", points: "pts", bps: "bp", mixed: "No consistent signal",

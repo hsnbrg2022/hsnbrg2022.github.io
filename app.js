@@ -1,16 +1,14 @@
-import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261204-etf-history";
+import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261204-server-data";
 import { DAILY_BASELINE_KEY, dailyBaselineView, saveDailyBaseline } from "./daily-baseline.js?v=20261023-gold";
 import { mnavBasisQuality, mnavHealthRows } from "./mnav-source.js?v=20261114-mnav-copy";
 import { etfHealthRows } from "./etf-health.js?v=20261003-health";
 import { detectLocalMaintenance } from "./maintenance-mode.js?v=20261023-local-progress";
-import { applyEtfDatasetToDashboard, refreshPublicDashboard } from "./public-refresh.js?v=20261204-etf-history";
 import { nextEtfTradingDate } from "./scripts/manual-etf-flow.mjs?v=20260906-5";
-import { ETF_STORAGE_KEY, ETF_LEGACY_KEY, emptyEtfEdits, readEtfEdits, saveEtfEdit, mergeEtfEdits, migrateEtfSelection } from "./etf-overrides.js?v=20260906-5";
-import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261204-etf-history";
-import { briefingApiOrigin, validateBriefingReport } from "./briefing-state.js?v=20261201-briefing-2h";
-import { fetchMarketSnapshot, marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261204-etf-history";
+import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261204-server-data";
+import { dashboardSnapshotView, validateBriefingReport } from "./briefing-state.js?v=20261204-server-data";
+import { marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261204-server-data";
 
-import { goldCardView } from "./gold-card.js?v=20261202";
+import { goldCardView } from "./gold-card.js?v=20261204-server-data";
 
 const SECTION_META = {
   capital: { number: "01", titleKey: "capital", subtitleKey: "capitalSub", accent: "mint" },
@@ -27,7 +25,6 @@ const dailyHistoryStorage = {
   setItem: (key, value) => localStorage.setItem(key, value)
 };
 let language = getInitialLanguage();
-let publishedEtfDataset;
 let currentEtfDataset;
 let editingEtfDate = "";
 let activeIndicatorTooltip;
@@ -41,8 +38,9 @@ let briefingStatus = "";
 let publicBriefingOrigin;
 let publicBriefingRemaining = null;
 let briefingExpiryTimer;
-let goldSnapshot, goldSnapshotRequest;
-let publicMarketSnapshot, marketSnapshotRequest, marketSnapshotExpiry;
+const PUBLIC_API_ORIGIN = "https://43.156.93.132";
+let dashboardRequest;
+let publicDataOffline = false;
 const BRIEFING_ERRORS = {
   DEEPSEEK_UNCONFIGURED: "briefingUnavailable", DEEPSEEK_401: "briefingAuth", DEEPSEEK_402: "briefingBalance",
   DEEPSEEK_429: "briefingRateLimit", DEEPSEEK_TIMEOUT: "briefingTimeout", BRIEFING_BUSY: "briefingBusy",
@@ -173,11 +171,11 @@ function applyStaticTranslations() {
   $("#etfHistoryHint").textContent = t(language, "etfRecentHistoryHint");
   $("#etfSavePolicy").textContent = t(language, IS_LOCAL_MAINTENANCE ? "etfLocalPolicy" : "etfBrowserPolicy");
   $("#resetEtf").textContent = t(language, "reset");
-  $("#resetEtf").hidden = IS_LOCAL_MAINTENANCE;
+  $("#resetEtf").hidden = true;
   $("#cancelEtf").textContent = t(language, "cancel");
   $("#saveEtf").textContent = t(language, IS_LOCAL_MAINTENANCE ? "saveAndSync" : "saveBrowser");
   $("#closeEtf").ariaLabel = t(language, "close");
-  $("#qualityCoverage").title = t(language, "qualityRules");
+  $("#qualityCoverage").title = t(language, IS_LOCAL_MAINTENANCE ? "qualityRules" : "sharedQualityRules");
   $("#etfLegacyTitle").textContent = t(language, "etfLegacyTitle");
   $("#etfLegacyNote").textContent = t(language, "etfLegacyNote");
   $("#migrateEtf").textContent = t(language, "etfMigrate");
@@ -194,7 +192,7 @@ function renderTaskCheck(name) {
 }
 
 function renderGoldCard(card) {
-  const { labels, reading, summary, evidence, format } = goldCardView(goldSnapshot, card.marketQuote, language);
+  const { labels, reading, summary, evidence, format } = goldCardView(dashboard.goldContext, card.marketQuote, language, new Date(dashboard.dashboardSnapshot.generatedAt));
   const time = reading.asOf && new Intl.DateTimeFormat(language === "en" ? "en-GB" : "zh-CN", {
     dateStyle: "short", timeStyle: "short", timeZone: "Asia/Shanghai"
   }).format(new Date(reading.asOf));
@@ -202,8 +200,8 @@ function renderGoldCard(card) {
   const rows = period => evidence(period).map(([name, state, numbers]) => `<div>
     <dt>${escapeHtml(name)}</dt><dd>${escapeHtml(state)}<small>${escapeHtml(numbers)}</small></dd>
   </div>`).join("");
-  return `<strong class="signal-headline">${reading.price === null ? "—" : escapeHtml(formatMoney(reading.price, 2))}</strong>
-    <p class="quality-note">${escapeHtml(labels.spot)}${time ? ` · ${reading.live ? "" : escapeHtml(labels.old) + " · "}<time datetime="${escapeHtml(reading.asOf)}">${escapeHtml(time)} UTC+8</time>` : ""}</p>
+  return `<strong class="signal-headline">${reading.price === null && !reading.close ? "—" : escapeHtml(formatMoney(reading.price ?? reading.close.price, 2))}</strong>
+    <p class="quality-note">${escapeHtml(reading.price === null && reading.close ? labels.closed : labels.spot)}${reading.price === null && reading.close ? ` · ${reading.close.date} UTC` : ""}${time ? ` · ${reading.live ? "" : escapeHtml(labels.old) + " · "}<time datetime="${escapeHtml(reading.asOf)}">${escapeHtml(time)} UTC+8</time>` : ""}</p>
     ${renderTaskCheck("黄金")}
     <div class="facts gold-periods">
       <span>${escapeHtml(labels.daily)} <b>${escapeHtml(format(reading.sinceClose?.value))}</b>${reading.sinceClose ? `<small>${reading.sinceClose.date} UTC</small>` : ""}</span>
@@ -453,7 +451,9 @@ function renderMarketSource(selector, source, quality) {
 }
 
 function dashboardView() {
-  return deriveDashboard({...dailyBaselineView(dashboard,dailyHistoryStorage),marketSnapshot:publicMarketSnapshot,publicPositioning:!IS_LOCAL_MAINTENANCE,publicEtf:!IS_LOCAL_MAINTENANCE});
+  return IS_LOCAL_MAINTENANCE
+    ? deriveDashboard(dailyBaselineView(dashboard, dailyHistoryStorage))
+    : deriveDashboard(dashboard, new Date(dashboard.dashboardSnapshot.generatedAt));
 }
 
 function render() {
@@ -478,7 +478,7 @@ function render() {
   $("#fngLabel").textContent = data.heat.label;
   $("#heatFill").style.width = `${data.market.fng}%`;
   $("#heatMarker").style.left = `${data.market.fng}%`;
-  $("#wmaRatio").textContent = data.marketQuality.btc.eligible ? `${data.market.wmaRatio.toFixed(2)}x` : "—";
+  $("#wmaRatio").textContent = data.marketQuality.btc.eligible && Number.isFinite(data.market.wmaRatio) ? `${data.market.wmaRatio.toFixed(2)}x` : "—";
   $("#wmaSource").textContent = data.market.wmaSource ? `· ${data.market.wmaSource}` : "· 最近缓存";
   $("#wmaSource").title = data.market.wmaFetchedAt ? `计算时间 ${data.market.wmaFetchedAt}` : "尚未完成实时刷新";
   $("#wmaValue").textContent = formatMoney(data.market.wma200, 0);
@@ -497,7 +497,6 @@ function render() {
   renderMarketSnapshot();
   renderAiBriefing();
   bindIndicatorTooltips();
-  renderEtfArchive();
 }
 
 async function api(url, options = {}) {
@@ -542,14 +541,18 @@ function renderRefreshProgress() {
   const progress = $("#refreshProgress");
   progress.hidden = !refreshState;
   $("#refreshButton").innerHTML = `<span class="refresh-icon">↻</span> ${t(language, refreshState ? "refreshing" : "refresh")}`;
-  if (!refreshState) { progress.textContent = ""; return; }
+  if (!refreshState) {
+    progress.hidden = !publicDataOffline;
+    progress.textContent = publicDataOffline ? t(language, dashboard ? "serverDataRetained" : "serverDataUnavailable") : "";
+    return;
+  }
   const count = refreshState.total == null ? t(language, "refreshWaiting")
     : t(language, "refreshProgress", refreshState);
   const latest = refreshState.name ? t(language, "refreshLastCheck", {
     name: translateText(refreshState.name, language),
     status: t(language, refreshState.status === "ok" ? "refreshCheckOk" : "refreshCheckFailed")
   }) : "";
-  progress.textContent = `${count}${latest} ${t(language, !IS_LOCAL_MAINTENANCE ? "refreshIncremental" : refreshState.localProgress ? "refreshLocalChecks" : "refreshAtomic")}`;
+  progress.textContent = `${count}${latest} ${t(language, !IS_LOCAL_MAINTENANCE ? "refreshSharedSnapshot" : refreshState.localProgress ? "refreshLocalChecks" : "refreshAtomic")}`;
 }
 
 async function refreshLocalWithProgress() {
@@ -594,39 +597,24 @@ async function refreshData({ automatic = false } = {}) {
 
 async function performRefresh({ automatic }) {
   const button = $("#refreshButton");
-  if (!dashboard) {
-    showToast(t(language, "loadingDashboard"), "warning");
-    return;
-  }
+  if (IS_LOCAL_MAINTENANCE && !dashboard) return;
   button.disabled = true;
   button.classList.add("loading");
   refreshState = { completed: 0, total: null };
   renderRefreshProgress();
   if (automatic) $("#updatedAt").textContent = t(language, "syncing");
-  const snapshotRefresh = publicBriefingOrigin ? refreshMarketSnapshot() : null;
-  if (publicBriefingOrigin) void refreshGoldSnapshot();
-  const started = cloneValue(dashboard);
   try {
-    const result = IS_LOCAL_MAINTENANCE
-      ? await refreshLocalWithProgress()
-      : await refreshPublicDashboard(dashboard, { includeEtf: false, onProgress: progress => {
-        refreshState = progress;
-        if (progress.data) {
-          if (progress.etfDataset) publishedEtfDataset = cloneValue(progress.etfDataset);
-          dashboard = mergeRefreshView(dashboard, started, progress.data);
-          if (progress.name === "ETF" && publishedEtfDataset) composeBrowserEtf({ keepFailure: progress.status === "failed" });
-          render();
-        } else renderRefreshProgress();
-      } });
-    if (result.etfDataset) publishedEtfDataset = cloneValue(result.etfDataset);
-    dashboard = mergeRefreshView(dashboard, started, result.data);
-    if (!IS_LOCAL_MAINTENANCE && publishedEtfDataset) composeBrowserEtf({ keepFailure: !result.etfDataset });
-    if (IS_LOCAL_MAINTENANCE) {
-      try { currentEtfDataset = (await api("/api/etf-flows")).dataset; }
-      catch { /* Keep the last successfully loaded editor history. */ }
+    if (!IS_LOCAL_MAINTENANCE) {
+      await refreshDashboardFromServer();
+      if (!automatic) showToast(t(language, "serverDataLoaded"), "success");
+      return;
     }
+    const started = cloneValue(dashboard);
+    const result = await refreshLocalWithProgress();
+    dashboard = mergeRefreshView(dashboard, started, result.data);
+    try { currentEtfDataset = (await api("/api/etf-flows")).dataset; }
+    catch { /* Keep the last successfully loaded editor history. */ }
     if ($("#etfDialog").open) renderEtfHistory(currentEtfDataset);
-    await snapshotRefresh;
     if (result.updated.length) {
       try {
         const save = () => saveDailyBaseline(dailyHistoryStorage, dashboard);
@@ -651,7 +639,7 @@ async function performRefresh({ automatic }) {
         : `${automatic ? "打开页面已自动刷新" : "已获取最新数据"}：${updatedNames}${retainedNote}`, "success", 5000);
     }
   } catch (error) {
-    if (automatic) render();
+    if (automatic && dashboard) render();
     showToast(`${language === "en" ? "Refresh failed" : "刷新失败"}: ${maintenanceError(error)}`, "error");
   } finally {
     button.disabled = false;
@@ -665,13 +653,13 @@ async function performRefresh({ automatic }) {
 function renderMarketSnapshot() {
   const panel = $("#marketSnapshot");
   if (!panel) return;
-  clearTimeout(marketSnapshotExpiry);
-  const snapshot = marketSnapshotView(publicMarketSnapshot);
-  panel.hidden = !snapshot;
-  if (!snapshot) return;
+  const reference = dashboard.dashboardSnapshot;
+  panel.hidden = !reference;
+  if (!reference) return;
+  const snapshot = marketSnapshotView(dashboard.marketSnapshot, { now: new Date(reference.generatedAt) });
   const en = language === "en";
   const n = value => value.toLocaleString(en ? "en-GB" : "zh-CN", {maximumFractionDigits:2});
-  const {btcEtf:etf,btcPositioning:positioning,strategyMnav:strategy,usdBasketEcb:basket} = snapshot.metrics;
+  const {btcEtf:etf,strategyMnav:strategy,usdBasketEcb:basket} = snapshot?.metrics ?? {};
   const rows = [
     etf && `BTC ETF · ${n(etf.flowUsdMillions)} USD M · ${etf.tradingDate}${etf.source ? " · " + etf.source : ""}`,
     strategy && (strategy.aligned
@@ -681,36 +669,31 @@ function renderMarketSnapshot() {
         : `Strategy mNAV · ${en ? "Aligned quote unavailable" : "同分钟估值待取得"}`),
     basket && `${en ? "ECB USD basket (calculated)" : "ECB 美元篮子（按汇率计算）"} · ${n(basket.value)} · ${basket.changePct >= 0 ? "+" : ""}${n(basket.changePct)}% · ${basket.asOf} / ${basket.reference.asOf} · ${basket.source}`
   ].filter(Boolean);
-  $("#marketSnapshotTitle").textContent = en ? `Server snapshot #${snapshot.version}` : `服务端行情快照 #${snapshot.version}`;
+  $("#marketSnapshotTitle").textContent = en ? `Server snapshot #${reference.version}` : `服务端行情快照 #${reference.version}`;
   $("#marketSnapshotRows").replaceChildren(...rows.map(value => {
     const item = document.createElement("li");
     item.textContent = value;
     return item;
   }));
-  const snapshotExpires = Date.parse(snapshot.generatedAt)+20*60_000;
-  const positioningExpires = positioning ? Date.parse(positioning.observedAt)+15*60_000 : Infinity;
-  marketSnapshotExpiry = setTimeout(render, Math.max(1,Math.min(snapshotExpires,positioningExpires)-Date.now()+1));
 }
 
-function refreshGoldSnapshot() {
-  goldSnapshotRequest ??= fetch(`${publicBriefingOrigin}/briefing?resource=gold-context`, {
-    signal: AbortSignal.timeout(5000), redirect: "error"
-  }).then(response => response.ok ? response.json() : null).catch(() => null).then(snapshot => {
-    if (snapshot) goldSnapshot = snapshot;
-    if (dashboard) render();
-  }).finally(() => { goldSnapshotRequest = null; });
-  return goldSnapshotRequest;
-}
-
-function refreshMarketSnapshot() {
-  marketSnapshotRequest ??= fetchMarketSnapshot(publicBriefingOrigin).then(snapshot => {
-    if (snapshot && (!publicMarketSnapshot || snapshot.generatedAt >= publicMarketSnapshot.generatedAt)) {
-      publicMarketSnapshot = snapshot;
-    }
-    if (dashboard) render();
-    return snapshot;
-  }).finally(() => { marketSnapshotRequest = null; });
-  return marketSnapshotRequest;
+function refreshDashboardFromServer() {
+  dashboardRequest ??= fetch(new URL("/briefing?resource=dashboard", publicBriefingOrigin), {
+    cache: "no-store", credentials: "omit", redirect: "error", signal: AbortSignal.timeout(40_000)
+  }).then(async response => {
+    const data = response.ok && dashboardSnapshotView(await response.json());
+    if (!data) throw new Error("Dashboard snapshot unavailable");
+    const changed = data.dashboardSnapshot.version !== dashboard?.dashboardSnapshot?.version || publicDataOffline;
+    dashboard = data;
+    publicDataOffline = false;
+    if (changed) render();
+    return data.dashboardSnapshot;
+  }).catch(error => {
+    publicDataOffline = true;
+    renderRefreshProgress();
+    throw error;
+  }).finally(() => { dashboardRequest = null; });
+  return dashboardRequest;
 }
 
 function briefingTimestamp(report) {
@@ -722,9 +705,10 @@ function briefingTimestamp(report) {
     generated: format.format(new Date(report.generatedAt)),
     expires: format.format(new Date(report.expiresAt))
   });
-  if (!report.marketSnapshot) return timestamps;
-  const sources = report.marketSnapshot.sources?.join(" / ");
-  return timestamps + (language === "en" ? " · Market snapshot #" : " · 行情快照 #") + report.marketSnapshot.version
+  const version = report.dashboardSnapshot ?? report.marketSnapshot;
+  if (!version) return timestamps;
+  const sources = report.marketSnapshot?.sources?.join(" / ");
+  return timestamps + (language === "en" ? " · Market snapshot #" : " · 行情快照 #") + version.version
     + (sources ? (language === "en" ? " · Sources " : " · 来源 ") + sources : "");
 }
 
@@ -770,7 +754,7 @@ function renderAiBriefing() {
 async function requestPublicBriefing(requestedLanguage, snapshot) {
   const endpoint = new URL("/briefing", publicBriefingOrigin);
   if (requestedLanguage) endpoint.searchParams.set("lang", requestedLanguage);
-  if (requestedLanguage && snapshot) endpoint.searchParams.set("snapshot",marketSnapshotId(snapshot));
+  if (requestedLanguage && snapshot) endpoint.searchParams.set("dashboard", marketSnapshotId(snapshot));
   const response = await fetch(endpoint, {
     method: requestedLanguage ? "POST" : "GET",
     headers: requestedLanguage ? { "content-type": "application/json" } : undefined,
@@ -783,16 +767,6 @@ async function requestPublicBriefing(requestedLanguage, snapshot) {
 }
 
 async function loadPublicBriefing() {
-  try {
-    const snapshot = await api(`./briefing.json?v=${Date.now()}`);
-    if (snapshot?.schemaVersion !== 1) return;
-    publicBriefingOrigin = briefingApiOrigin(snapshot.apiOrigin);
-    useBriefingReport(snapshot.report);
-    renderAiBriefing();
-  } catch { return; }
-  if (!publicBriefingOrigin) return;
-  void refreshMarketSnapshot();
-  void refreshGoldSnapshot();
   try {
     const result = await requestPublicBriefing();
     useBriefingReport(result.report);
@@ -815,14 +789,13 @@ async function updateBriefing() {
   renderAiBriefing();
   try {
     if (publicBriefingOrigin) {
-      let snapshot = await refreshMarketSnapshot();
+      let snapshot = await refreshDashboardFromServer();
       let result;
       try {
         result = await requestPublicBriefing(requestedLanguage,snapshot);
       } catch (error) {
-        if (error.code !== "MARKET_SNAPSHOT_CHANGED") throw error;
-        snapshot = await refreshMarketSnapshot();
-        if (!snapshot) throw error;
+        if (error.code !== "DASHBOARD_SNAPSHOT_CHANGED") throw error;
+        snapshot = await refreshDashboardFromServer();
         result = await requestPublicBriefing(requestedLanguage,snapshot);
       }
       const deadline = Date.now() + 150_000;
@@ -912,64 +885,8 @@ function selectEtfRecord(date, { focus = true } = {}) {
   return true;
 }
 
-function composeBrowserEtf({ keepFailure = false } = {}) {
-  if (!publishedEtfDataset) return;
-  let edits;
-  try { edits = readEtfEdits(localStorage); }
-  catch { edits = emptyEtfEdits(); }
-  const target = dashboard.cards.find((item) => item.id === 1);
-  const failed = keepFailure && target.refreshStatus === "failed";
-  const message = target.refreshMessage;
-  currentEtfDataset = mergeEtfEdits(publishedEtfDataset, edits);
-  applyEtfDatasetToDashboard(dashboard, currentEtfDataset);
-  target.browserEditCount = edits.edits.length;
-  if (edits.edits.length) target.source.label += " + 本浏览器覆盖";
-  if (failed) { target.refreshStatus = "failed"; target.refreshMessage = message; }
-  if (edits.edits.length) dashboard.dataMode = dashboard.dataMode.includes("实时") ? "本地维护 + 实时数据" : "本地维护 + 公开快照";
-}
-
-function renderEtfArchive() {
-  const panel = $("#etfLegacy");
-  const notice = $("#etfCacheNotice");
-  panel.hidden = true;
-  notice.hidden = true;
-  if (IS_LOCAL_MAINTENANCE) return;
-  try {
-    const edits = readEtfEdits(localStorage);
-    const raw = localStorage.getItem(ETF_LEGACY_KEY);
-    const legacy = raw ? JSON.parse(raw) : null;
-    if (legacy?.rows?.length) {
-      panel.hidden = false;
-      const selected = new Set([...panel.querySelectorAll("input:checked")].map((input) => input.value));
-      $("#etfLegacyRows").innerHTML = legacy.rows.map((row) => `<label class="legacy-row"><input type="checkbox" value="${escapeHtml(row.date)}" ${selected.has(row.date) ? "checked" : ""}><span>${escapeHtml(row.date)} · ${escapeHtml(formatEtfFlow(row.flowUsdMillions))}</span></label>`).join("");
-      if (!edits.legacyReviewed) {
-        notice.hidden = false;
-        notice.textContent = t(language, "etfMigrationNotice");
-      }
-    }
-    $("#etfConflictNote").textContent = currentEtfDataset?.browserConflicts?.length
-      ? t(language, "etfConflicts", { dates: currentEtfDataset.browserConflicts.join(", ") }) : "";
-  } catch {
-    notice.hidden = false;
-    notice.textContent = t(language, "etfCacheError");
-  }
-}
-
-function migrateEtfLegacy({ skip = false } = {}) {
-  try {
-    const dates = skip ? [] : [...$("#etfLegacyRows").querySelectorAll("input:checked")].map((input) => input.value);
-    if (!skip && !dates.length) { showToast(t(language, "etfSelectDates"), "warning"); return; }
-    const legacy = JSON.parse(localStorage.getItem(ETF_LEGACY_KEY));
-    const next = migrateEtfSelection(readEtfEdits(localStorage), publishedEtfDataset, legacy, dates);
-    localStorage.setItem(ETF_STORAGE_KEY, JSON.stringify(next));
-    composeBrowserEtf({ keepFailure: true });
-    render();
-    renderEtfHistory(currentEtfDataset);
-    showToast(t(language, "etfMigrationSaved"), "success");
-  } catch (error) { showToast(`${t(language, "saveFailed")}：${maintenanceError(error)}`, "error"); }
-}
-
 async function openEtfMaintenance() {
+  if (!IS_LOCAL_MAINTENANCE) return;
   const dialog = $("#etfDialog");
   $("#etfHistory").textContent = t(language, "etfLoading");
   $("#etfHistoryAsOf").textContent = "—";
@@ -978,15 +895,9 @@ async function openEtfMaintenance() {
   $("#etfFlow").value = "";
   dialog.showModal();
   try {
-    let suggestedNextDate;
-    if (IS_LOCAL_MAINTENANCE) {
-      const result = await api("/api/etf-flows");
-      currentEtfDataset = result.dataset;
-      suggestedNextDate = result.suggestedNextDate;
-    } else if (!currentEtfDataset) {
-      publishedEtfDataset = await api(`./etf-flows.json?v=${Date.now()}`);
-      composeBrowserEtf();
-    }
+    const result = await api("/api/etf-flows");
+    currentEtfDataset = result.dataset;
+    let suggestedNextDate = result.suggestedNextDate;
     suggestedNextDate ||= nextEtfTradingDate(currentEtfDataset?.marketDate);
     const initialDate = suggestedNextDate || currentEtfDataset?.marketDate || "";
     $("#etfDate").value = initialDate;
@@ -1009,6 +920,7 @@ async function openEtfMaintenance() {
 
 async function saveEtfMaintenance(event) {
   event.preventDefault();
+  if (!IS_LOCAL_MAINTENANCE) return;
   const button = $("#saveEtf");
   button.disabled = true;
   const input = {
@@ -1017,22 +929,11 @@ async function saveEtfMaintenance(event) {
     sourceKey: $("#etfSource").value
   };
   try {
-    let action;
-    if (IS_LOCAL_MAINTENANCE) {
-      const result = await api("/api/etf-flows", { method: "POST", body: JSON.stringify(input) });
-      dashboard = mergeMaintenanceView(dashboard, result.data, 1);
-      currentEtfDataset = result.dataset;
-      action = result.action;
-      const messageKey = action === "updated" ? "etfUpdated" : "etfSaved";
-      showToast(`${t(language, messageKey)} · ${result.publishFiles.join(" + ")}`, "success", 7000);
-    } else {
-      if (!publishedEtfDataset) throw new Error(t(language, "etfLoadFailed"));
-      action = findEtfRecord(input.date) ? "updated" : "added";
-      const next = saveEtfEdit(readEtfEdits(localStorage), publishedEtfDataset, input);
-      localStorage.setItem(ETF_STORAGE_KEY, JSON.stringify(next));
-      composeBrowserEtf({ keepFailure: true });
-      showToast(t(language, action === "updated" ? "etfUpdatedBrowser" : "etfSavedBrowser"), "success", 6000);
-    }
+    const result = await api("/api/etf-flows", { method: "POST", body: JSON.stringify(input) });
+    dashboard = mergeMaintenanceView(dashboard, result.data, 1);
+    currentEtfDataset = result.dataset;
+    const messageKey = result.action === "updated" ? "etfUpdated" : "etfSaved";
+    showToast(`${t(language, messageKey)} · ${result.publishFiles.join(" + ")}`, "success", 7000);
     editingEtfDate = "";
     $("#etfDialog").close();
     render();
@@ -1041,20 +942,6 @@ async function saveEtfMaintenance(event) {
   } finally {
     button.disabled = false;
   }
-}
-
-function resetEtfMaintenance() {
-  if (IS_LOCAL_MAINTENANCE || !publishedEtfDataset) return;
-  try {
-    const raw = localStorage.getItem(ETF_STORAGE_KEY);
-    if (raw) localStorage.setItem(`${ETF_STORAGE_KEY}:backup:${Date.now()}`, raw);
-    localStorage.setItem(ETF_STORAGE_KEY, JSON.stringify({ ...emptyEtfEdits(), legacyReviewed: true }));
-  } catch (error) { showToast(`${t(language, "saveFailed")}：${maintenanceError(error)}`, "error"); return; }
-  composeBrowserEtf({ keepFailure: true });
-  dashboard.dataMode = dashboard.refreshChecks?.some((item) => item.status === "failed") ? "公开混合数据" : "公开实时数据";
-  $("#etfDialog").close();
-  render();
-  showToast(t(language, "etfResetBrowser"), "success");
 }
 
 function updateMaintenanceRatio() {
@@ -1155,18 +1042,19 @@ async function init() {
       HAS_LOCAL_REFRESH_PROGRESS = value.maintenance?.refreshProgress === true;
       HAS_AI_BRIEFING = value.maintenance?.briefing === true;
     } });
-    dashboard = await api(IS_LOCAL_MAINTENANCE ? "/api/dashboard" : `./dashboard.json?v=${Date.now()}`);
-    // Show the saved dashboard before the optional ETF history request settles.
-    // Keep its original timestamps; only the subsequent refresh reports new checks.
-    render();
-    if (!IS_LOCAL_MAINTENANCE) void loadPublicBriefing();
-    if (IS_LOCAL_MAINTENANCE) {
-      try {
-        const etfResult = await api("/api/etf-flows");
-        publishedEtfDataset = cloneValue(etfResult.dataset);
-        currentEtfDataset = cloneValue(publishedEtfDataset);
-      } catch { /* A failed ETF request must not hide the rest of the dashboard. */ }
+    if (!IS_LOCAL_MAINTENANCE) {
+      publicBriefingOrigin = PUBLIC_API_ORIGIN;
+      void loadPublicBriefing();
+      setInterval(() => {
+        if (!document.hidden && !briefingPending) void refreshDashboardFromServer().catch(() => {});
+      }, 60_000);
+      await refreshData({ automatic: true });
+      return;
     }
+    dashboard = await api("/api/dashboard");
+    render();
+    try { currentEtfDataset = (await api("/api/etf-flows")).dataset; }
+    catch { /* ETF history remains optional. */ }
     render();
     await refreshData({ automatic: true });
   } catch (error) {
@@ -1188,7 +1076,8 @@ $("#languageButton").addEventListener("click", () => {
   let persisted = true;
   try { localStorage.setItem(LANGUAGE_STORAGE_KEY, language); }
   catch { persisted = false; }
-  render();
+  if (dashboard) render();
+  else applyStaticTranslations();
   showToast(t(language, persisted ? "languageChanged" : "languageSessionOnly"), persisted ? "success" : "warning");
 });
 $("#snapshotButton").addEventListener("click", saveSnapshot);
@@ -1210,9 +1099,6 @@ $("#etfDate").addEventListener("change", () => {
   syncEtfEditorState();
   renderEtfHistory(currentEtfDataset);
 });
-$("#resetEtf").addEventListener("click", resetEtfMaintenance);
-$("#migrateEtf").addEventListener("click", () => migrateEtfLegacy());
-$("#skipEtfLegacy").addEventListener("click", () => migrateEtfLegacy({ skip: true }));
 $("#closeEtf").addEventListener("click", () => $("#etfDialog").close());
 $("#cancelEtf").addEventListener("click", () => $("#etfDialog").close());
 $("#etfDialog").addEventListener("click", (event) => {

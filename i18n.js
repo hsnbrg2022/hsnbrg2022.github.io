@@ -1,4 +1,4 @@
-import { buildCurrentChanges, btcChangeReading, formatMoney } from "./model.js?v=20261114-mnav-score";
+import { buildCurrentChanges, btcChangeReading, formatMoney } from "./model.js?v=20261204-server-data";
 import { btcObservationTimestamp } from "./data-quality.js?v=20261114-mnav-score";
 
 export const LANGUAGE_STORAGE_KEY = "crypto-signal-tracker:language-v1";
@@ -66,6 +66,7 @@ const MESSAGES = {
     healthBackendExecution: "记录执行环境", healthCloud: "GitHub 后台", healthLocal: "本地采集", healthBackendStatus: "该次后台记录结果", healthCollectionFailed: "采集失败 · 保留旧行情", healthCollected: "采集成功 · 快照已更新", healthUnchanged: "检查成功 · 行情无变化", healthNoError: "该次记录无错误", healthUpstreamFailed: "官方接口请求失败", healthQuoteInvalid: "官方行情字段或时间无效", healthValidationFailed: "行情校验未通过", healthCollectorFailed: "采集器或存储异常",
     etfHealthMarketDate: "ETF 记录交易日期", etfHealthReadFailed: "读取失败 · 保留原资金流", etfHealthCollectionFailed: "采集失败 · 保留旧资金流", etfHealthUnchanged: "检查成功 · 资金流无变化", etfHealthUpstreamFailed: "免费资金流来源不可用", etfHealthCompleteness: "后台记录区间完整性", etfHealthComplete: "已记录区间无缺日", etfHealthMissing: "采集成功但存在缺日", etfHealthMissingDates: "缺少交易日", etfHealthReadOnlyNote: "后台状态仅反映最近读到的已发布记录；读取快照不等于重新采集。无缺日仅指后台已记录区间，不保证最新交易日已公布，也不验证本浏览器的手工覆盖。",
     qualityCoverage: "有效覆盖 {count}/{total} · 待更新/核验 {pending} 项",
+    sharedQualityRules: "ETF 按已校验交易日；mNAV 按 fuckbtc.com；多空比按同档的 15 分钟有效期；美元按 ECB 参考日；黄金按已确认 UTC 日终计入覆盖，0 分。",
     qualityRules: "ETF/mNAV 行情 2 个交易日；mNAV 按合格官方行情评分，资本资料另按 7 个自然日核验；稳定币/DXY/黄金 3 天；MVRV/Puell 最近完整 UTC 日值 3 天；多空比 24 小时；Fed 45 天。缺日期不计入当期；交易日历已核对 2026–2028 年 NYSE 休市安排。",
     etfEditsCount: "本浏览器覆盖 {count} 个日期", etfLegacyTitle: "旧版 ETF 缓存存档（可选择迁移）",
     etfLegacyNote: "旧副本永久保留在本浏览器。系统无法识别哪些日期曾被修改，请仅勾选要保留的日期；所选日期以个人值为准，其他日期跟随发布数据。关闭窗口不会迁移。",
@@ -78,6 +79,9 @@ const MESSAGES = {
     refresh: "刷新最新数据", refreshTitle: "更新 ETF、mNAV、BTC、F&G、稳定币、Fed、True Market Mean、DXY、黄金、MVRV、Puell 与 200WMA", copy: "复制全文",
     todayStatus: "今日状态", calculating: "正在计算信号…", briefing: "近期研判", summary: "摘要", changes: "基线对比与当前信号", risks: "风险提示", watch: "宏观观察",
     updateBriefing: "更新研判", briefingUnavailable: "AI 研判服务暂未开放。",
+    refreshSharedSnapshot: "正在读取服务器统一数据。", serverDataLoaded: "已读取服务器最新行情。",
+    serverDataUnavailable: "服务器行情暂不可用，可稍后刷新重试。",
+    serverDataRetained: "服务器暂未返回新数据，当前显示上次收到的数据及原时间。",
     briefingRefreshing: "正在检查各栏目的最新数据…", briefingGenerating: "DeepSeek 正在生成研判…",
     briefingFailed: "研判暂未更新，请稍后重试。", briefingBusy: "另一项研判正在生成，请稍后重试。",
     briefingAuth: "DeepSeek 认证失败，请检查本地服务配置。", briefingBalance: "DeepSeek 余额不足，请检查账户。",
@@ -88,7 +92,7 @@ const MESSAGES = {
     briefingRemaining: "今日剩余 {count}/10 次",
     briefing_outlook: "趋势判断", briefing_macro: "宏观面", briefing_flows: "资金面", briefing_sentiment: "情绪与仓位",
     briefing_onchain: "链上估值", briefing_watch: "什么会改变判断",
-    footer: "公开访客可刷新实时公开数据；手工维护仅保存在当前浏览器。仅供研究与信息整理，不构成投资建议。", footerLocal: "本地维护会同步生成公开版数据文件。仅供研究与信息整理，不构成投资建议。",
+    footer: "页面与近期研判共用服务器行情。仅供研究与信息整理，不构成投资建议。", footerLocal: "本地维护会同步生成公开版数据文件。仅供研究与信息整理，不构成投资建议。",
     lastUpdated: "快照时间 {time}（UTC+8）", syncing: "正在同步最新数据…", cached: "最近缓存",
     aboveWma: "价格位于长期成本线上方", belowWma: "价格位于长期成本线下方",
     bullishNoRed: "偏多主导 · 无红灯", redSignals: "出现 {count} 项风险信号", mixedSignals: "信号分化 · 保持观察",
@@ -159,6 +163,7 @@ const MESSAGES = {
     healthBackendExecution: "Record execution environment", healthCloud: "GitHub background job", healthLocal: "Local collector", healthBackendStatus: "Recorded backend result", healthCollectionFailed: "Collection failed · Previous quote retained", healthCollected: "Collection succeeded · Snapshot updated", healthUnchanged: "Check succeeded · Quote unchanged", healthNoError: "No error in that record", healthUpstreamFailed: "Official API request failed", healthQuoteInvalid: "Invalid official quote fields or time", healthValidationFailed: "Quote validation failed", healthCollectorFailed: "Collector or storage error",
     etfHealthMarketDate: "ETF recorded trading date", etfHealthReadFailed: "Read failed · Previous flows retained", etfHealthCollectionFailed: "Collection failed · Previous flows retained", etfHealthUnchanged: "Check succeeded · Flows unchanged", etfHealthUpstreamFailed: "Free flow sources unavailable", etfHealthCompleteness: "Recorded backend interval coverage", etfHealthComplete: "No missing days within recorded interval", etfHealthMissing: "Collection succeeded but trading days missing", etfHealthMissingDates: "Missing trading days", etfHealthReadOnlyNote: "Backend status reflects the latest published record read; reading is not recollection. Coverage only refers to the backend recorded interval, not availability of the latest trading day or verification of this browser's manual overrides.",
     qualityCoverage: "Valid coverage {count}/{total} · {pending} pending update/verification",
+    sharedQualityRules: "ETF uses verified sessions. mNAV uses fuckbtc.com. Positioning requires a matched reading within 15 minutes. The dollar proxy uses ECB reference dates. A confirmed UTC gold close counts towards coverage and earns 0 points.",
     qualityRules: "ETF/mNAV quotes: 2 trading days. mNAV scoring uses validated official quotes. Capital disclosures are checked separately within 7 calendar days; stablecoins/DXY/gold: 3 days; MVRV/Puell: latest completed UTC day within 3 days; positioning: 24 hours; Fed: 45 days. Undated data is excluded. NYSE full-day closures are verified for 2026–2028.",
     etfEditsCount: "Browser overrides on {count} date(s)", etfLegacyTitle: "Legacy ETF cache archive (select records to migrate)",
     etfLegacyNote: "The original copy stays in this browser. We cannot infer which dates you edited. Select only records you want to keep; other dates follow published data. Closing this window does not migrate anything.",
@@ -171,6 +176,9 @@ const MESSAGES = {
     refresh: "Refresh latest data", refreshTitle: "Update ETF flows, mNAV, BTC, F&G, stablecoins, Fed, True Market Mean, DXY, gold, MVRV, Puell and 200WMA", copy: "Copy report",
     todayStatus: "Today's status", calculating: "Calculating signals…", briefing: "Market outlook", summary: "Summary", changes: "Baseline comparison & current signals", risks: "Risk alerts", watch: "Macro watch",
     updateBriefing: "Update outlook", briefingUnavailable: "AI outlook updates are not available yet.",
+    refreshSharedSnapshot: "Reading the shared server data.", serverDataLoaded: "Latest server data loaded.",
+    serverDataUnavailable: "Server data is temporarily unavailable. Refresh to try again.",
+    serverDataRetained: "The server is unavailable. Showing the previous data with its original timestamp.",
     briefingRefreshing: "Checking the latest dashboard data…", briefingGenerating: "DeepSeek is generating the outlook…",
     briefingFailed: "The outlook could not be updated. Try again shortly.", briefingBusy: "Another outlook is being generated. Try again shortly.",
     briefingAuth: "DeepSeek authentication failed. Check the local service configuration.", briefingBalance: "The DeepSeek account has insufficient balance.",
@@ -181,7 +189,7 @@ const MESSAGES = {
     briefingRemaining: "{count}/10 calls left today",
     briefing_outlook: "Outlook", briefing_macro: "Macro", briefing_flows: "Capital flows", briefing_sentiment: "Sentiment and positioning",
     briefing_onchain: "On-chain valuation", briefing_watch: "What would change the outlook",
-    footer: "Visitors can refresh public data. Manual changes are stored only in this browser. For research only; not financial advice.", footerLocal: "Local maintenance generates the public data files for publishing. For research only; not financial advice.",
+    footer: "The dashboard and AI outlook use the same server data. For research only; not financial advice.", footerLocal: "Local maintenance generates the public data files for publishing. For research only; not financial advice.",
     lastUpdated: "Snapshot time {time} (UTC+8)", syncing: "Syncing latest data…", cached: "cached",
     aboveWma: "Price is above the long-term cost basis", belowWma: "Price is below the long-term cost basis",
     bullishNoRed: "Bullish bias · No red flags", redSignals: "{count} risk signal(s)", mixedSignals: "Mixed signals · Stay selective",
@@ -568,7 +576,7 @@ export function localizeDashboard(data, language) {
   if (language !== "en") return data;
   const cards = data.cards.map((card) => ({
     ...card,
-    title: CARD_NAMES[card.id]?.[0] || translateText(card.title, language),
+    title: card.id === 5 && data.dashboardSnapshot ? "US Dollar Index Proxy (ECB)" : CARD_NAMES[card.id]?.[0] || translateText(card.title, language),
     shortName: CARD_NAMES[card.id]?.[1] || translateText(card.shortName, language),
     headline: translateText(card.headline, language), facts: card.facts.map((item) => translateText(item, language)),
     detail: translateText(card.detail, language), change: translateText(card.change, language),

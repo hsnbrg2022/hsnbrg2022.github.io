@@ -2,6 +2,8 @@ import { assessCards, assessMarket } from "./data-quality.js?v=20261201-mnav-pro
 import { trueMarketMeanDay } from "./true-market-mean.js?v=20260913-1";
 import { etfSignal } from "./etf-core.js";
 import { applyStrategySnapshot, marketSnapshotView } from "./shared-market-snapshot.js?v=20261204-etf-history";
+import { applyMacroQuote } from "./macro-quote.js?v=20261117-gold-terms";
+import { goldAnalysis } from "./gold-card.js?v=20261204-server-data";
 
 export const STATUS = {
   green: { icon: "✓", emoji: "✅", label: "触发", score: 1 },
@@ -207,9 +209,38 @@ function applyPublicEtfHistory(card, reading, now) {
 
 export function deriveDashboard(data, now = new Date()) {
   const metrics = marketSnapshotView(data.marketSnapshot, { now })?.metrics;
-  const assessedCards = assessCards(data.cards.map(card => applyStrategySnapshot(card, metrics?.strategyMnav)), now).cards;
+  const assessedCards = assessCards(data.cards.map(card => {
+    if (card.id === 2) {
+      if (data.dashboardSnapshot && !metrics?.strategyMnav?.reference) {
+        return { ...card, status: "off", headline: "待更新/核验", detail: "", change: "", facts: [],
+          dataAsOf: null, marketFetchedAt: null, refreshStatus: "failed", mnavMode: "provider-reported",
+          mnavScoreEligible: false, mnavQuote: null, source: { label: "fuckbtc.com", url: "https://fuckbtc.com/" } };
+      }
+      return applyStrategySnapshot(card, metrics?.strategyMnav);
+    }
+    if (card.id !== 5 || !data.dashboardSnapshot) return card;
+    const target = { ...card, title: "美元指数参考（ECB）", refresh: "auto",
+      source: { label: "ECB / Frankfurter", url: "https://frankfurter.dev/" } };
+    const basket = metrics?.usdBasketEcb;
+    if (!basket) return { ...target, status: "off", headline: "待更新/核验", detail: "", facts: [], change: "",
+      marketQuote: null, marketFetchedAt: null, dataAsOf: null, refreshStatus: "failed" };
+    applyMacroQuote(target, { price: basket.value, change: basket.changePct, instrument: "DXY-ECB",
+      changeBasis: "daily-reference", fetchedLabel: basket.asOf, comparisonAsOf: basket.reference.asOf,
+      source: target.source.label, sourceUrl: target.source.url }, { id: 5, now });
+    return target;
+  }), now).cards;
   const cards = assessedCards.map(card => {
     if (card.id === 1 && data.publicEtf) return applyPublicEtfHistory(card, metrics?.btcEtf, now);
+    if (card.id === 6 && data.dashboardSnapshot) {
+      const reading = goldAnalysis(data.goldContext, card.marketQuote, now);
+      const asOf = reading.close?.date ?? null;
+      const price = reading.live ? reading.price : reading.close?.price;
+      const change = reading.sinceClose?.value;
+      const headline = price == null ? "待更新/核验" : formatMoney(price, 2)
+        + (change == null ? "" : ` · 较上个日终 ${change >= 0 ? "+" : ""}${change.toFixed(2)}%`);
+      return { ...card, headline, status: asOf ? "yellow" : "off", source: { label: "Gold API", url: "https://gold-api.com/" },
+        quality: { eligible: Boolean(asOf), state: asOf ? "fresh" : "unknown", asOf } };
+    }
     if (card.id !== 9 || !data.publicPositioning) return card;
     const reading = metrics?.btcPositioning;
     const signal = reading && derivePositioningSignal(reading.accountRatio, reading.positionRatio);

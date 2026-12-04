@@ -1,7 +1,7 @@
 export const BRIEFING_FIELDS = ["outlook", "macro", "flows", "sentiment", "onchain", "watch"];
 export const BRIEFING_TTL_MS = 2 * 60 * 60_000;
 const SNAPSHOT_SOURCES = new Set([
-  "PANews / SoSoValue","Daily Market Report","CryptoETF.today","SoSoValue","Farside","Binance USDⓈ-M","fuckbtc.com","Strategy"
+  "PANews / SoSoValue","Daily Market Report","CryptoETF.today","SoSoValue","Farside","Binance USDⓈ-M","fuckbtc.com","Strategy","ECB / Frankfurter"
 ]);
 
 export function isSnapshotTime(value) {
@@ -12,6 +12,16 @@ export function isSnapshotTime(value) {
 export function marketSnapshotReference(value) {
   return Number.isSafeInteger(value?.version) && value.version > 0 && isSnapshotTime(value.generatedAt)
     ? {version:value.version, generatedAt:value.generatedAt} : null;
+}
+
+export const DASHBOARD_SNAPSHOT_MAX_AGE_MS = 10 * 60_000;
+
+export function dashboardSnapshotView(input, now = Date.now()) {
+  const ref = marketSnapshotReference(input?.dashboardSnapshot);
+  const age = now - Date.parse(ref?.generatedAt);
+  return ref && age >= -60_000 && age < DASHBOARD_SNAPSHOT_MAX_AGE_MS
+    && Array.isArray(input.cards) && input.cards.length === 9 && input.market
+    && input.publicEtf === true && input.publicPositioning === true ? input : null;
 }
 
 export function validateBriefingReport(report) {
@@ -28,6 +38,7 @@ export function validateBriefingReport(report) {
     sections[field] = value.trim();
   }
   const marketSnapshot = marketSnapshotReference(report.marketSnapshot);
+  const dashboardSnapshot = marketSnapshotReference(report.dashboardSnapshot);
   const rawSources = report.marketSnapshot?.sources;
   if (marketSnapshot && Array.isArray(rawSources)) {
     marketSnapshot.sources = [...new Set(rawSources.filter(source => SNAPSHOT_SOURCES.has(source)))];
@@ -36,6 +47,7 @@ export function validateBriefingReport(report) {
     language: report.language, sections,
     checkedAt: new Date(checked).toISOString(), generatedAt: new Date(generated).toISOString(),
     expiresAt: expires.toISOString(),
+    ...(dashboardSnapshot && Date.parse(dashboardSnapshot.generatedAt) <= checked && {dashboardSnapshot}),
     ...(marketSnapshot && Date.parse(marketSnapshot.generatedAt) <= checked && {marketSnapshot})
   };
 }

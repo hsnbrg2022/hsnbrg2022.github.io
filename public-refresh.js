@@ -288,12 +288,12 @@ export async function updateGold(data, fetchImpl) {
 
 const updateWma = (data, fetchImpl) => updateWeeklyMean(data, fetchImpl, new Date(), { snapshotFirst: true });
 
-export async function refreshPublicDashboard(input, { fetchImpl = globalThis.fetch, onProgress, includeEtf = true } = {}) {
+export async function refreshPublicDashboard(input, { fetchImpl = globalThis.fetch, onProgress, includeEtf = true, sharedMarket = false } = {}) {
   const data = cloneDashboard(input), visible = cloneDashboard(input);
   let etfDataset;
   const tasks = [
     ...(includeEtf ? [["ETF", () => updateEtf(data, fetchImpl, (value) => { etfDataset = value; })]] : []),
-    ["mNAV", () => updateMnavFromSnapshot(data, fetchImpl)],
+    ...(sharedMarket ? [] : [["mNAV", () => updateMnavFromSnapshot(data, fetchImpl)]]),
     ["MVRV", () => updateOnchainFromSnapshot(data, 7, fetchImpl)],
     ["Puell", () => updateOnchainFromSnapshot(data, 8, fetchImpl)],
     ["BTC", () => updateBtc(data, fetchImpl)],
@@ -301,7 +301,7 @@ export async function refreshPublicDashboard(input, { fetchImpl = globalThis.fet
     ["稳定币", () => updateStablecoins(data, fetchImpl)],
     ["Fed", () => updateFed(data, fetchImpl)],
     ["True Market Mean", () => updateTrueMarketMean(data, fetchImpl)],
-    ["DXY", () => updateDxy(data, fetchImpl)],
+    ...(sharedMarket ? [] : [["DXY", () => updateDxy(data, fetchImpl)]]),
     ["黄金", () => updateGold(data, fetchImpl)],
     ["200WMA", () => updateWma(data, fetchImpl)]
   ];
