@@ -3,8 +3,8 @@
   "asset": "BTC",
   "unit": "USD_MILLIONS",
   "status": "snapshot",
-  "marketDate": "2026-12-01",
-  "generatedAt": "2026-12-02T22:48:30.932Z",
+  "marketDate": "2026-12-02",
+  "generatedAt": "2026-12-04T02:03:18.452Z",
   "source": {
     "label": "CryptoETF.today",
     "url": "https://cryptoetf.today/en/bitcoin-etf-flows",
@@ -544,6 +544,13 @@
       "method": "fund-api",
       "precisionUsdMillions": 0.1,
       "revisedAt": "2026-12-02T22:48:30.932Z"
+    },
+    "2026-12-02": {
+      "label": "CryptoETF.today",
+      "url": "https://cryptoetf.today/en/bitcoin-etf-flows",
+      "method": "fund-api",
+      "precisionUsdMillions": 0.1,
+      "revisedAt": "2026-12-04T02:03:18.452Z"
     }
   },
   "rows": [
@@ -846,6 +853,10 @@
     {
       "date": "2026-12-01",
       "flowUsdMillions": -314.4
+    },
+    {
+      "date": "2026-12-02",
+      "flowUsdMillions": 190.2
     }
   ]
 }
