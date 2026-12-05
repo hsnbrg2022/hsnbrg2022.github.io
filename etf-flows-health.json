@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "collector": "etf-flows",
   "execution": "github-actions",
-  "checkedAt": "2026-12-05T09:12:32.463Z",
+  "checkedAt": "2026-12-05T18:09:14.291Z",
   "status": "ok",
-  "lastSuccessAt": "2026-12-05T09:12:32.463Z",
-  "snapshotChanged": true,
+  "lastSuccessAt": "2026-12-05T18:09:14.291Z",
+  "snapshotChanged": false,
   "errorCode": null,
   "completeness": {
     "status": "complete",
