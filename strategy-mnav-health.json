@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "collector": "strategy-mnav",
   "execution": "github-actions",
-  "checkedAt": "2026-12-04T11:09:51.818Z",
+  "checkedAt": "2026-12-05T03:43:31.391Z",
   "status": "failed",
   "lastSuccessAt": "2026-12-02T17:42:24.658Z",
   "snapshotChanged": null,
