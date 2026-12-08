@@ -3,12 +3,12 @@
   "asset": "BTC",
   "unit": "USD_MILLIONS",
   "status": "snapshot",
-  "marketDate": "2026-12-04",
-  "generatedAt": "2026-12-05T09:12:21.322Z",
+  "marketDate": "2026-12-07",
+  "generatedAt": "2026-12-08T11:54:53.144Z",
   "source": {
-    "label": "CryptoETF.today",
-    "url": "https://cryptoetf.today/en/bitcoin-etf-flows",
-    "method": "fund-api"
+    "label": "Daily Market Report / Farside (rounded)",
+    "url": "https://www.dailymarket.report/index.html",
+    "method": "public-media"
   },
   "verificationSource": {
     "label": "Farside",
@@ -565,6 +565,14 @@
       "method": "fund-api",
       "precisionUsdMillions": 0.1,
       "revisedAt": "2026-12-05T09:12:21.322Z"
+    },
+    "2026-12-07": {
+      "method": "public-media",
+      "url": "https://www.dailymarket.report/index.html",
+      "reportedSource": "Farside Investors",
+      "revisedAt": "2026-12-08T05:03:00.000Z",
+      "rounded": true,
+      "precisionUsdMillions": 1
     }
   },
   "rows": [
@@ -879,6 +887,10 @@
     {
       "date": "2026-12-04",
       "flowUsdMillions": -535.7
+    },
+    {
+      "date": "2026-12-07",
+      "flowUsdMillions": 214
     }
   ]
 }
