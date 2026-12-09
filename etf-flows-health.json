@@ -2,13 +2,10 @@
   "schemaVersion": 1,
   "collector": "etf-flows",
   "execution": "github-actions",
-  "checkedAt": "2026-12-08T11:55:03.493Z",
-  "status": "ok",
+  "checkedAt": "2026-12-09T12:54:27.823Z",
+  "status": "failed",
   "lastSuccessAt": "2026-12-08T11:55:03.493Z",
-  "snapshotChanged": true,
-  "errorCode": null,
-  "completeness": {
-    "status": "complete",
-    "missingDates": []
-  }
+  "snapshotChanged": null,
+  "errorCode": "upstream_unavailable",
+  "completeness": null
 }
