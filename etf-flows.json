@@ -3,16 +3,16 @@
   "asset": "BTC",
   "unit": "USD_MILLIONS",
   "status": "snapshot",
-  "marketDate": "2026-12-07",
-  "generatedAt": "2026-12-08T11:54:53.144Z",
+  "marketDate": "2026-12-09",
+  "generatedAt": "2026-12-10T15:26:15.209Z",
   "source": {
-    "label": "Daily Market Report / Farside (rounded)",
-    "url": "https://www.dailymarket.report/index.html",
+    "label": "PANews / SoSoValue (rounded)",
+    "url": "https://www.panewslab.com/zh/articles/01a25e5c-7cb5-728e-8181-4099a59e59fb",
     "method": "public-media"
   },
   "verificationSource": {
-    "label": "Farside",
-    "url": "https://farside.co.uk/btc/"
+    "label": "SoSoValue",
+    "url": "https://sosovalue.com/zh/assets/etf/us-btc-spot"
   },
   "recordOrigins": {
     "2026-08-17": {
@@ -564,7 +564,8 @@
       "url": "https://cryptoetf.today/en/bitcoin-etf-flows",
       "method": "fund-api",
       "precisionUsdMillions": 0.1,
-      "revisedAt": "2026-12-05T09:12:21.322Z"
+      "revisedAt": "2026-12-10T15:26:15.209Z",
+      "previousFlowUsdMillions": -535.7
     },
     "2026-12-07": {
       "method": "public-media",
@@ -572,6 +573,21 @@
       "reportedSource": "Farside Investors",
       "revisedAt": "2026-12-08T05:03:00.000Z",
       "rounded": true,
+      "precisionUsdMillions": 1
+    },
+    "2026-12-08": {
+      "label": "CryptoETF.today",
+      "url": "https://cryptoetf.today/en/bitcoin-etf-flows",
+      "method": "fund-api",
+      "precisionUsdMillions": 0.1,
+      "revisedAt": "2026-12-10T15:26:15.209Z"
+    },
+    "2026-12-09": {
+      "method": "public-media",
+      "url": "https://www.panewslab.com/zh/articles/01a25e5c-7cb5-728e-8181-4099a59e59fb",
+      "publishedAt": "2026-12-10T05:09:00.000Z",
+      "revisedAt": "2026-12-10T05:10:51.624Z",
+      "reportedSource": "SoSoValue",
       "precisionUsdMillions": 1
     }
   },
@@ -886,11 +902,19 @@
     },
     {
       "date": "2026-12-04",
-      "flowUsdMillions": -535.7
+      "flowUsdMillions": -535.6
     },
     {
       "date": "2026-12-07",
       "flowUsdMillions": 214
+    },
+    {
+      "date": "2026-12-08",
+      "flowUsdMillions": 418.1
+    },
+    {
+      "date": "2026-12-09",
+      "flowUsdMillions": 177
     }
   ]
 }
