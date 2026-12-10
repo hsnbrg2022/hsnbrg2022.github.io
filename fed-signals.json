@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-19T21:40:11.458Z",
+  "generatedAt": "2026-12-10T02:56:36.159Z",
   "status": "live",
   "source": {
     "label": "Federal Reserve",
@@ -8,14 +8,14 @@
     "method": "official-rss-and-html"
   },
   "fomc": {
-    "eventDate": "2026-10-28",
-    "publishedAt": "2026-10-28T18:00:00.000Z",
+    "eventDate": "2026-12-09",
+    "publishedAt": "2026-12-09T19:00:00.000Z",
     "title": "Federal Reserve issues FOMC statement",
-    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm",
-    "action": "hold",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+    "action": "hike",
     "targetRange": {
-      "lower": 3.75,
-      "upper": 4
+      "lower": 4,
+      "upper": 4.25
     },
     "role": "primary"
   },
@@ -34,8 +34,8 @@
     "role": "secondary"
   },
   "nextMeeting": {
-    "startDate": "2026-12-08",
-    "endDate": "2026-12-09",
+    "startDate": "2027-01-26",
+    "endDate": "2027-01-27",
     "url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
   }
 }
