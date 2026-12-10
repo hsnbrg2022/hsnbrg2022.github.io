@@ -5,11 +5,11 @@
   "interval": "24h",
   "metric": "puell_multiple",
   "asOf": "2026-12-09",
-  "generatedAt": "2026-12-10T02:57:00.441Z",
-  "value": 0.5998134172354782,
+  "generatedAt": "2026-12-10T19:36:35.308Z",
+  "value": 0.6050427880301349,
   "observation": {
     "timestamp": 1796774400,
-    "value": 0.5998134172354782
+    "value": 0.6050427880301349
   },
   "auxiliary": null,
   "source": {
