@@ -5,7 +5,6 @@ import path from "node:path";
 export const PUBLICATION_FILES = Object.freeze([
   ".github/workflows/test.yml",
   ".github/workflows/update-etf-flows.yml",
-  ".github/workflows/update-fed-signals.yml",
   ".github/workflows/update-onchain.yml",
   ".github/workflows/update-strategy-mnav.yml",
   ".github/workflows/update-true-market-mean.yml",
