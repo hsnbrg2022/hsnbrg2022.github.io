@@ -145,7 +145,9 @@ test("公开刷新可更新十二项数据（含 MVRV 与 Puell）", async (t) =
   assert.equal(result.data.trueMarketMean.value, 76_334.89);
   assert.equal(result.data.trueMarketMean.refresh, "auto");
   assert.equal(result.data.trueMarketMean.refreshStatus, "ok");
-  assert.match(result.data.cards.find((item) => item.id === 4).headline, /主席基调偏鹰/);
+  const fed = result.data.cards.find((item) => item.id === 4);
+  assert.match(fed.headline, /^FOMC 决议/);
+  assert.ok(fed.facts.includes("主席表态待核验"));
   assert.equal(result.data.cards.find((item) => item.id === 1).dataAsOf, "2026-08-21");
   assert.match(result.data.cards.find((item) => item.id === 2).headline, /1\.15x · MSTR \$144\.82/);
   assert.equal(result.data.cards.find((item) => item.id === 2).refresh, "auto");

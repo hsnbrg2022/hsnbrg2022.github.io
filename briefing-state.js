@@ -45,6 +45,7 @@ export function validateBriefingReport(report) {
   }
   return {
     language: report.language, sections,
+    ...(report.fedPolicyVersion === 2 && {fedPolicyVersion:2}),
     checkedAt: new Date(checked).toISOString(), generatedAt: new Date(generated).toISOString(),
     expiresAt: expires.toISOString(),
     ...(dashboardSnapshot && Date.parse(dashboardSnapshot.generatedAt) <= checked && {dashboardSnapshot}),

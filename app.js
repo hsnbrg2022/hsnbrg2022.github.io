@@ -4,8 +4,8 @@ import { mnavBasisQuality, mnavHealthRows } from "./mnav-source.js?v=20261114-mn
 import { etfHealthRows } from "./etf-health.js?v=20261003-health";
 import { detectLocalMaintenance } from "./maintenance-mode.js?v=20261023-local-progress";
 import { nextEtfTradingDate } from "./scripts/manual-etf-flow.mjs?v=20260906-5";
-import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261204-server-data";
-import { dashboardSnapshotView, validateBriefingReport } from "./briefing-state.js?v=20261204-server-data";
+import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261211-fed-chair";
+import { dashboardSnapshotView, validateBriefingReport } from "./briefing-state.js?v=20261211-fed-chair";
 import { marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261204-server-data";
 
 import { goldCardView } from "./gold-card.js?v=20261204-server-data";
@@ -223,6 +223,13 @@ function renderGoldCard(card) {
 }
 
 function renderCard(card) {
+  if (card.id === 4 && card.fedPolicyVersion !== 2) {
+    card = {...card,headline:card.headline.split(" · 主席")[0].split(" · Chair")[0],
+      facts:card.facts.filter(fact => !/^(?:主席|Chair)/.test(fact))};
+  }
+  const chairUrl = card.id === 4 && typeof card.chairSource?.url === "string"
+    && /^https:\/\/www\.federalreserve\.gov\/(?:mediacenter\/files\/FOMCpresconf\d{8}\.pdf|newsevents\/speech\/[a-z]+\d{8}[a-z]?\.htm)$/.test(card.chairSource.url)
+    ? card.chairSource.url : null;
   const isGold = card.id === 6 && !IS_LOCAL_MAINTENANCE;
   const isMnav = card.id === 2;
   const mnavPending = isMnav && !card.quality?.eligible;
@@ -305,7 +312,7 @@ function renderCard(card) {
       ${isMnav ? "" : health}
       <div class="signal-footer">
         ${isMnav ? health : `<span title="${escapeHtml(card.refreshStatus === "failed" ? t(language, "refreshFailed") : translateText(card.refreshMessage || "", language))}">${refreshLabel}</span>`}
-        ${source}
+        ${chairUrl ? `<span>${source} · <a href="${escapeHtml(chairUrl)}" target="_blank" rel="noreferrer">${language === "en" ? "Chair remarks" : "主席原文"} ↗</a></span>` : source}
       </div>
     </article>`;
 }
@@ -714,7 +721,7 @@ function briefingTimestamp(report) {
 
 function useBriefingReport(value) {
   const report = validateBriefingReport(value);
-  if (!report || (aiBriefing && report.generatedAt < aiBriefing.generatedAt)) return;
+  if (!report || (publicBriefingOrigin && report.fedPolicyVersion !== 2) || (aiBriefing && report.generatedAt < aiBriefing.generatedAt)) return;
   aiBriefing = report;
   clearTimeout(briefingExpiryTimer);
   const untilExpiry = Date.parse(report.expiresAt) - Date.now();

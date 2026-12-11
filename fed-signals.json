@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T02:56:36.159Z",
+  "generatedAt": "2026-12-11T06:19:34.303Z",
   "status": "live",
   "source": {
     "label": "Federal Reserve",
     "url": "https://www.federalreserve.gov/feeds/feeds.htm",
-    "method": "official-rss-and-html"
+    "method": "official-fomc-and-verified-chair-v2"
   },
   "fomc": {
     "eventDate": "2026-12-09",
@@ -20,18 +20,20 @@
     "role": "primary"
   },
   "chair": {
-    "eventDate": "2026-11-19",
-    "publishedAt": "2026-11-19T14:25:00.000Z",
-    "author": "Jefferson",
-    "title": "Monetary Policy amid Frequent and Complex Shocks",
-    "url": "https://www.federalreserve.gov/newsevents/speech/jefferson20261119a.htm",
-    "tone": "neutral",
+    "eventDate": "2026-12-09",
+    "author": "Warsh",
+    "title": "FOMC press conference opening statement",
+    "url": "https://www.federalreserve.gov/mediacenter/files/FOMCpresconf20261209.pdf",
+    "kind": "press_conference",
+    "verified": true,
+    "role": "secondary",
+    "summary": "inflation_elevated_price_stability",
+    "tone": "pending",
     "confidence": "low",
     "scores": {
-      "hawkish": 0,
-      "dovish": 1
-    },
-    "role": "secondary"
+      "hawkish": 1,
+      "dovish": 0
+    }
   },
   "nextMeeting": {
     "startDate": "2027-01-26",
