@@ -19,6 +19,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=20261208-macro-monitor">
+  <style>
+    .cross-asset-channel { display: inline-flex; align-items: center; gap: .35em; text-decoration: none; }
+    @media (max-width: 760px) {
+      .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; height: auto; padding-block: 8px; row-gap: 6px; }
+      .cross-asset-channel { grid-column: 1 / -1; grid-row: 2; justify-self: start; min-height: 32px; }
+      .topbar .toolbar { grid-column: 2; grid-row: 1; }
+    }
+  </style>
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -28,6 +36,7 @@
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
       <span><strong>CRYPTO SIGNAL</strong><small>加密看板追踪器</small></span>
     </a>
+    <a class="button button-ghost cross-asset-channel" href="./cross-asset-energy/" target="_blank" rel="noopener">跨资产能量状态识别 <span aria-hidden="true">↗</span></a>
     <div class="toolbar">
       <button id="languageButton" class="button button-ghost language-button" type="button" title="Switch to English">EN</button>
       <span id="modePill" class="mode-pill">公开只读版</span>
