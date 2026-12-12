@@ -174,14 +174,14 @@ test("public ETF uses the verified server history and never fills a missing sess
   const snapshot = {
     schemaVersion:1, version:1473, generatedAt:"2026-12-04T01:35:00.000Z",
     metrics:{btcEtf:{tradingDate:"2026-12-02", flowUsdMillions:190.2, source:"CryptoETF.today",
-      disputedDates:[], expectedTradingDayDue:true, history: [
+      disputedDates:[], expectedTradingDayDue:false, history: [
         {date:"2026-11-30",flowUsdMillions:18}, {date:"2026-12-02",flowUsdMillions:190.2}
       ]}}
   };
   const view = () => deriveDashboard({...fixture,publicEtf:true,marketSnapshot:snapshot},now).cards.find(c=>c.id===1);
   const card = view();
   assert.equal(card.dataAsOf,"2026-12-02");
-  assert.equal(card.etfAwaitingDay,true);
+  assert.equal(card.etfAwaitingDay,false);
   assert.equal(card.quality.eligible,true);
   assert.match(card.headline,/连续 1 日净流入.*190\.2M/);
   assert.doesNotMatch(card.facts.join(" "), /12\/1/);

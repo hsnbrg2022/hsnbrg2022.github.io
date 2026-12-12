@@ -1,7 +1,7 @@
 import { assessCards, assessMarket } from "./data-quality.js?v=20261201-mnav-provider";
 import { trueMarketMeanDay } from "./true-market-mean.js?v=20260913-1";
 import { etfSignal } from "./etf-core.js";
-import { applyStrategySnapshot, marketSnapshotView } from "./shared-market-snapshot.js?v=20261204-etf-history";
+import { applyStrategySnapshot, marketSnapshotView } from "./shared-market-snapshot.js?v=20261212-etf-disclosure";
 import { applyMacroQuote } from "./macro-quote.js?v=20261117-gold-terms";
 import { goldAnalysis } from "./gold-card.js?v=20261204-server-data";
 
@@ -188,6 +188,7 @@ export function mergeMaintenanceView(current, saved, id) {
 
 function applyPublicEtfHistory(card, reading, now) {
   const available = !!reading?.history?.length;
+  const eligible = available && reading.scoreEligible === true;
   const observation = available ? reading.tradingDate : null;
   const signal = available ? etfSignal({ rows: reading.history }, { now }) : {
     status: "off", headline: "等待服务器 ETF 历史", facts: [],
@@ -195,14 +196,19 @@ function applyPublicEtfHistory(card, reading, now) {
   };
   return {
     ...card, ...signal, publicEtf: true, browserEditCount: 0,
+    ...(!eligible && {status:"off"}),
+    etfDisclosureState: available ? reading.disclosureState : null,
+    etfPendingDate: reading?.pendingDate ?? null,
     source: available ? { label: reading.source ?? "服务器 ETF 快照" } : null,
     marketFetchedAt: observation, dataAsOf: observation,
     refresh: "auto", refreshStatus: available ? "snapshot" : "failed",
     refreshMessage: "", etfBackendHealth: null,
     etfAwaitingDay: available && reading.expectedTradingDayDue,
     quality: {
-      eligible: available && reading.scoreEligible, state: !available ? "unknown" : reading.scoreEligible ? "fresh" : "stale",
-      asOf: observation, reason: available ? null : "etfSharedPending"
+      eligible, state: !available ? "unknown" : eligible ? "fresh" : "stale",
+      asOf: observation, reason: !available ? "etfSharedPending" : eligible ? null
+        : reading.disclosureState === "disputed" ? "etfSourcesDisputed"
+        : reading.disclosureState === "pending" ? "etfDisclosurePending" : "etfHistoryStale"
     }
   };
 }

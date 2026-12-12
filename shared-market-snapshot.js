@@ -23,8 +23,8 @@ export function marketSnapshotId(snapshot) {
 function etfReading(row, now) {
   const {tradingDate,flowUsdMillions,disputedDates} = row;
   if (isTradingDay(tradingDate) !== true || tradingDate > newYork.format(now)
-    || tradingDaysSince(tradingDate,now) > 2 || !Number.isFinite(flowUsdMillions)
-    || !Array.isArray(disputedDates) || disputedDates.some(date => !validTradingDate(date) || date >= tradingDate)) return null;
+    || !Number.isFinite(flowUsdMillions)
+    || !Array.isArray(disputedDates) || disputedDates.some(date => !validTradingDate(date) || date === tradingDate)) return null;
   const host = typeof row.source === "string" && URL.canParse(row.source) ? new URL(row.source).hostname : null;
   const source = (host && Object.hasOwn(ETF_SOURCES,host) ? ETF_SOURCES[host] : null)
     ?? (ETF_SOURCE_LABELS.has(row.source) ? row.source : null);
@@ -42,7 +42,13 @@ function etfReading(row, now) {
     ...result, history: history.map(({date, flowUsdMillions}) => ({date, flowUsdMillions})),
     flowSummary: { direction, streak, cumulativeUsdMillions: Number(cumulative.toFixed(8)), gapAfter, calendarUnknown, recent },
     expectedTradingDayDue: row.expectedTradingDayDue === true,
+    disclosureState: ["confirmed","pending","disputed"].includes(row.disclosureState) ? row.disclosureState
+      : row.latestConflict === true || disputedDates.some(date => date > tradingDate) ? "disputed"
+      : row.expectedTradingDayDue === true ? "pending" : "confirmed",
+    pendingDate: validTradingDate(row.pendingDate) && row.pendingDate > tradingDate ? row.pendingDate : null,
     scoreEligible: row.eligible !== false && row.latestConflict !== true && row.scoreEligible !== false
+      && row.expectedTradingDayDue !== true && !disputedDates.some(date => date > tradingDate)
+      && tradingDaysSince(tradingDate,now) <= 2
   };
 }
 

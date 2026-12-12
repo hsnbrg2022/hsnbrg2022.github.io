@@ -1,12 +1,12 @@
-import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261204-server-data";
+import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261212-etf-disclosure";
 import { DAILY_BASELINE_KEY, dailyBaselineView, saveDailyBaseline } from "./daily-baseline.js?v=20261023-gold";
 import { mnavBasisQuality, mnavHealthRows } from "./mnav-source.js?v=20261114-mnav-copy";
 import { etfHealthRows } from "./etf-health.js?v=20261003-health";
 import { detectLocalMaintenance } from "./maintenance-mode.js?v=20261023-local-progress";
 import { nextEtfTradingDate } from "./scripts/manual-etf-flow.mjs?v=20260906-5";
-import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261211-fed-chair";
+import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261212-etf-disclosure";
 import { dashboardSnapshotView, validateBriefingReport } from "./briefing-state.js?v=20261211-fed-chair";
-import { marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261204-server-data";
+import { marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261212-etf-disclosure";
 
 import { goldCardView } from "./gold-card.js?v=20261204-server-data";
 
@@ -233,12 +233,14 @@ function renderCard(card) {
   const isGold = card.id === 6 && !IS_LOCAL_MAINTENANCE;
   const isMnav = card.id === 2;
   const mnavPending = isMnav && !card.quality?.eligible;
+  const etfPending = card.publicEtf && !card.quality?.eligible;
   const capitalReason = isMnav
     ? card.mnavCapital?.reason ?? mnavBasisQuality(card.basisAsOf, card.mnavMode, new Date(), card.mnavBasisComplete).reason
     : null;
   const displayStatus = mnavPending ? "off" : card.status;
   const statusIcon = mnavPending ? "?" : STATUS[displayStatus].icon;
-  const badgeLabel = mnavPending ? t(language, "mnavBadgePending") : statusLabel(language, displayStatus);
+  const badgeLabel = etfPending ? t(language, card.etfDisclosureState === "disputed" ? "etfBadgeDisputed" : "etfBadgePending")
+    : mnavPending ? t(language, "mnavBadgePending") : statusLabel(language, displayStatus);
   const badgeScore = isMnav && !mnavPending ? ` · ${t(language, "mnavBadgeScore", { score: STATUS[displayStatus].score ? "+1" : "0" })}` : "";
   const fetchedAt = ` title="${escapeHtml(card.quality?.state === "unknown" || !card.marketFetchedAt ? t(language, "marketTimeUnknown") : t(language, "quoteObservedTime", { date: translateText(card.marketFetchedAt, language) }))}"`;
   const source = card.source?.url
@@ -247,7 +249,7 @@ function renderCard(card) {
   const dataAsOf = card.dataAsOf ? card.dataAsOf.replaceAll("-", "/") : "—";
   const refreshLabel = card.publicEtf
     ? card.dataAsOf
-      ? `<i class="snapshot-dot"></i> ${t(language, card.etfAwaitingDay ? "etfSharedAwaiting" : "etfSharedAsOf", {date: dataAsOf})}`
+      ? `<i class="snapshot-dot"></i> ${t(language, "etfSharedAsOf", {date: dataAsOf})}`
       : `<i class="stale-dot"></i> ${t(language, "etfSharedPending")}`
     : card.publicPositioning
     ? card.positioning
@@ -308,7 +310,7 @@ function renderCard(card) {
       ${card.id === 3 && card.stablecoinAux ? `<p class="quality-note">${escapeHtml(t(language, "stablecoinAux", {
         change: `${card.stablecoinAux.change >= 0 ? "+" : ""}${card.stablecoinAux.change.toFixed(2)}%`, total: formatMoney(card.stablecoinAux.total, 0), date: card.stablecoinAux.asOf || t(language, "marketTimeUnknown")
       }))}</p>` : ""}
-      ${!isMnav || mnavPending ? `<p class="quality-note ${card.quality?.eligible || card.publicPositioning && card.positioning ? "" : "needs-review"}">${t(language, card.quality?.reason || (card.quality?.eligible ? "qualityFresh" : card.quality?.state === "stale" ? "qualityStale" : "qualityUnknown"))}${card.browserEditCount ? ` · ${t(language, "etfEditsCount", { count: card.browserEditCount })}` : ""}</p>` : ""}
+      ${!isMnav || mnavPending ? `<p class="quality-note ${card.quality?.eligible || card.publicPositioning && card.positioning ? "" : "needs-review"}">${t(language, card.quality?.reason || (card.quality?.eligible ? "qualityFresh" : card.quality?.state === "stale" ? "qualityStale" : "qualityUnknown"), {date:card.etfPendingDate || (language === "en" ? "next session" : "下一交易日")})}${card.browserEditCount ? ` · ${t(language, "etfEditsCount", { count: card.browserEditCount })}` : ""}</p>` : ""}
       ${isMnav ? "" : health}
       <div class="signal-footer">
         ${isMnav ? health : `<span title="${escapeHtml(card.refreshStatus === "failed" ? t(language, "refreshFailed") : translateText(card.refreshMessage || "", language))}">${refreshLabel}</span>`}
