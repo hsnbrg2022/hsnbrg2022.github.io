@@ -1,12 +1,12 @@
-import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261212-etf-disclosure";
+import { STATUS, analyzeTrueMarketMean, calculateBookAccountRatio, deriveDashboard, derivePositioningSignal, formatMoney, mergeRefreshView, mergeMaintenanceView } from "./model.js?v=20261216-etf-carry";
 import { DAILY_BASELINE_KEY, dailyBaselineView, saveDailyBaseline } from "./daily-baseline.js?v=20261023-gold";
 import { mnavBasisQuality, mnavHealthRows } from "./mnav-source.js?v=20261114-mnav-copy";
 import { etfHealthRows } from "./etf-health.js?v=20261003-health";
 import { detectLocalMaintenance } from "./maintenance-mode.js?v=20261023-local-progress";
 import { nextEtfTradingDate } from "./scripts/manual-etf-flow.mjs?v=20260906-5";
-import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261212-etf-disclosure";
+import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261216-etf-carry";
 import { dashboardSnapshotView, validateBriefingReport } from "./briefing-state.js?v=20261211-fed-chair";
-import { marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261212-etf-disclosure";
+import { marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261216-etf-carry";
 
 import { goldCardView } from "./gold-card.js?v=20261204-server-data";
 
@@ -1007,7 +1007,7 @@ function buildReport() {
   let trueMeanLine = trueMean ? `True Market Mean ${formatMoney(trueMean.analysis.value, 0)} | ${trueMean.insight} | ${t(language, "trueMarketMeanAsOf", { date: trueMean.asOf })}` : "";
   if (trueMean?.metric.refreshStatus === "failed") trueMeanLine += ` | ${t(language, "trueMarketMeanFailed")}`;
   const cards = data.cards.map((card) => {
-    const quality = t(language, card.quality.reason || (card.quality.eligible ? "qualityFresh" : card.quality.state === "stale" ? "qualityStale" : "qualityUnknown"));
+    const quality = t(language, card.quality.reason || (card.quality.eligible ? "qualityFresh" : card.quality.state === "stale" ? "qualityStale" : "qualityUnknown"), {date:card.etfPendingDate || ""});
     const observation = card.quality.state === "unknown" || !card.quality.asOf ? t(language, "marketTimeUnknown")
       : t(language, "quoteObservedTime", { date: translateText(card.quality.asOf, language) });
     const failure = card.refreshStatus === "failed" ? t(language, "refreshFailed") + "\n" : "";

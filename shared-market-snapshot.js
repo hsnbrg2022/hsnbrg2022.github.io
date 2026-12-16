@@ -1,4 +1,4 @@
-import { isTradingDay, validTradingDate, tradingDaysSince } from "./trading-calendar.js";
+import { nextTradingDay, isTradingDay, validTradingDate, tradingDaysSince } from "./trading-calendar.js";
 import { isSnapshotTime, marketSnapshotReference } from "./briefing-state.js";
 import { summarizeEtfFlows } from "./etf-core.js";
 import { strategyMnavStatus } from "./mnav-source.js?v=20261201-mnav-provider";
@@ -38,6 +38,13 @@ function etfReading(row, now) {
   const summary = summarizeEtfFlows(history);
   if (!summary || summary.latest.date !== tradingDate || summary.latest.flowUsdMillions !== flowUsdMillions) return null;
   const { direction, streak, cumulative, gapAfter, calendarUnknown, recent } = summary;
+  // Shanghai can already be a day ahead while the New York session is open.
+  const nyHour = Number(new Intl.DateTimeFormat("en-GB",{timeZone:"America/New_York",hour:"2-digit",hourCycle:"h23"}).format(now));
+  const cap = new Date(Date.parse(newYork.format(now)+"T12:00:00Z") - (nyHour < 17 ? DAY : 0));
+  const missed = tradingDaysSince(tradingDate,cap);
+  const carryForward = missed === 1 && row.carryForward === true && row.disclosureState === "pending"
+    && row.expectedTradingDayDue === true && !!row.pendingDate && row.pendingDate === nextTradingDay(tradingDate)
+    && (row.eligible === true || row.scoreEligible === true);
   return {
     ...result, history: history.map(({date, flowUsdMillions}) => ({date, flowUsdMillions})),
     flowSummary: { direction, streak, cumulativeUsdMillions: Number(cumulative.toFixed(8)), gapAfter, calendarUnknown, recent },
@@ -46,9 +53,11 @@ function etfReading(row, now) {
       : row.latestConflict === true || disputedDates.some(date => date > tradingDate) ? "disputed"
       : row.expectedTradingDayDue === true ? "pending" : "confirmed",
     pendingDate: validTradingDate(row.pendingDate) && row.pendingDate > tradingDate ? row.pendingDate : null,
+    carryForward,
     scoreEligible: row.eligible !== false && row.latestConflict !== true && row.scoreEligible !== false
-      && row.expectedTradingDayDue !== true && !disputedDates.some(date => date > tradingDate)
-      && tradingDaysSince(tradingDate,now) <= 2
+      && (row.expectedTradingDayDue !== true || carryForward) && row.disclosureState !== "disputed"
+      && !disputedDates.some(date => date > tradingDate)
+      && (carryForward || (row.carryForward === undefined ? tradingDaysSince(tradingDate,now) <= 2 : missed === 0))
   };
 }
 

@@ -59,3 +59,18 @@ test('a disputed row inside history is still rejected, never silently accepted',
   const reading=marketSnapshotView(input(now,{disputedDates:['2026-12-08']}).marketSnapshot,{now});
   assert.equal(reading.metrics.btcEtf,undefined);
 });
+
+test('one pending session retains the prior score and never extends the confirmed streak',()=>{
+  const now=new Date('2026-12-11T15:25:00Z');
+  const data=input(now,{disputedDates:[],latestConflict:false,eligible:true,carryForward:true});
+  data.cards=data.cards.filter(c=>c.id===1);
+  data.marketSnapshot=marketSnapshotView(data.marketSnapshot,{now});
+  const view=deriveDashboard(data,now);
+  assert.equal(view.coverage,1);
+  assert.equal(view.score,1);
+  assert.equal(view.cards[0].quality.reason,'etfCarryForward');
+  assert.equal(view.cards[0].dataAsOf,'2026-12-09');
+  assert.match(view.cards[0].headline,/809\.0M/);
+  data.marketSnapshot.metrics.btcEtf.disputedDates=['2026-12-10'];
+  assert.equal(deriveDashboard(data,now).coverage,0);
+});

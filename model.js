@@ -1,7 +1,7 @@
 import { assessCards, assessMarket } from "./data-quality.js?v=20261201-mnav-provider";
 import { trueMarketMeanDay } from "./true-market-mean.js?v=20260913-1";
 import { etfSignal } from "./etf-core.js";
-import { applyStrategySnapshot, marketSnapshotView } from "./shared-market-snapshot.js?v=20261212-etf-disclosure";
+import { applyStrategySnapshot, marketSnapshotView } from "./shared-market-snapshot.js?v=20261216-etf-carry";
 import { applyMacroQuote } from "./macro-quote.js?v=20261117-gold-terms";
 import { goldAnalysis } from "./gold-card.js?v=20261204-server-data";
 
@@ -206,7 +206,7 @@ function applyPublicEtfHistory(card, reading, now) {
     etfAwaitingDay: available && reading.expectedTradingDayDue,
     quality: {
       eligible, state: !available ? "unknown" : eligible ? "fresh" : "stale",
-      asOf: observation, reason: !available ? "etfSharedPending" : eligible ? null
+      asOf: observation, reason: !available ? "etfSharedPending" : eligible ? (reading.carryForward ? "etfCarryForward" : null)
         : reading.disclosureState === "disputed" ? "etfSourcesDisputed"
         : reading.disclosureState === "pending" ? "etfDisclosurePending" : "etfHistoryStale"
     }
