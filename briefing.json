@@ -2,26 +2,26 @@
   "schemaVersion": 1,
   "apiOrigin": "https://43.156.93.132",
   "report": {
-    "language": "zh",
+    "language": "en",
     "sections": {
-      "outlook": "未来7–14天，基准情形是BTC在4.6万美元附近偏弱震荡：不排除继续下探，但要出现趋势性反转，需要先看到资金和情绪同时改善。现在支持这一判断的是价格与估值都处在偏低位置，但资金面仍偏冷，所以“便宜”本身还不足以说明会马上反弹。若ETF净流入能延续，同时极度恐惧情绪缓解、稳定币市值止跌，偏弱震荡的条件才会被削弱；若ETF转为流出或稳定币继续收缩，下探风险会加大。",
-      "macro": "宏观上，Fed官方立场仍是紧的：FOMC在12月9日决定加息，目标区间为4.00%–4.25%，下次会议在1月26–27日。这里要分开看，FOMC决议是政策事实；主席Warsh在12月9日记者会上说通胀仍高、强调物价稳定，这是带日期的讲话，不是新的利率决定。美元篮子这次只有旧数据，状态为stale，所以目前不能把美元走强当作当前证据。黄金只作宏观参考，不参与评分：现货XAU/USD在2026-12-21T07:25:33Z报3648.22998美元/盎司，较2026-12-18 UTC收盘跌0.26%；截至2026-12-18的五个交易日收盘比较跌1.97%。单日美元篮子变动为+0.02%，五日为+0.94%，但实际利率、标普500和VIX的交叉核对都缺数据。",
-      "flows": "美国现货BTC ETF的最新已确认交易日是2026-12-18，净流入1300万美元，来源为Daily Market Report；这是1日流入，连续流入1天，累计也是1300万美元。此前三天分别流出2.541亿、2.816亿和8900万美元，所以这次流入只是止住了连续流出，还不是强趋势。其他资金面也偏弱：稳定币总市值7日下降0.69%，从2026-12-14到2026-12-21，来源DefiLlama。ETF和稳定币要一起看，单看一天ETF流入容易被高估。",
-      "sentiment": "情绪很弱。Alternative.me在2026-12-21T00:00:00Z的恐惧与贪婪指数为14，标记为“极度恐惧”。Binance USDⓈ-M的BTCUSDT前交易者数据来自2026-12-21T07:20:00Z的一次快照：账户多空比为2.8139，账户数上偏多；持仓多空比为1.9323，持仓规模上也偏多；bookAccountRatio为0.6867，说明按账户数看多的程度高于按持仓规模看多的程度。但这些只代表头部交易者，不能说明全市场仓位，也不是方向预测。情绪与头部交易者的偏多读数并不完全一致，说明恐慌和局部看多同时存在。",
-      "onchain": "链上估值偏低但还没给出明确的反弹信号。Checkonchain在2026-12-20给出的真实市场均价为68985.76美元，BTC现价较它低33.37%；MVRV Z-Score在2026-12-20为-0.11，来源Coin Metrics/calculated Z，属绿色；Puell Multiple在2026-12-20为0.60，来源Checkonchain，属黄色。200周均线在2026-12-20为68694.64美元，这只是带日期的参考，现价/200周均线比值为0.6691。偏低的估值支持“下行空间未必很大”的判断，但不能单独证明已经见底。",
-      "watch": "接下来看三件事。第一，2026-12-18之后的ETF交易日能否继续净流入；若下一交易日重新流出，当前1日流入就不算站稳。第二，稳定币总市值能否止住7日-0.69%的收缩；继续下降会削弱资金承接。第三，极度恐惧指数14是否缓解，以及Binance头部账户多空比是否与持仓多空比继续背离；若账户数继续看多但持仓规模转弱，说明偏多并不扎实。反过来，ETF连续流入、稳定币市值回升、恐惧情绪缓和，会加强基准情形中的企稳部分。美元数据目前过旧，黄金也只作参考，暂不把这两项当作当前触发条件。"
+      "outlook": "The base case is cautious, not directional: the evidence supports a defensive tone for the next 7–14 days, and the higher-conviction part is that the market is not showing broad confirmation. If ETF flows stop bleeding and sentiment stabilizes, that tone can soften. What supports the base case is a fresh BTC price of $47,347.60 with a positive historical change of 5.495912448977069% from DefiLlama as of 2026-12-22T21:20:46.000Z, while several demand and positioning readings remain soft or unavailable. Why it matters: a bounce without confirmed flows or positioning is weaker evidence than a bounce with both.",
+      "macro": "The Fed reading is dated 2026-12-09 and is red: the FOMC decision was a rate hike, with the target range at 4.00%–4.25%, and the chair’s dated 12/9 press-conference remarks said inflation remains high and stressed price stability. That is the FOMC decision plus dated remarks, not a fresh policy signal. For gold as a macro reference only, spot was $3,599.25 on 2026-12-22T21:24:37Z versus $3,626.49 at the previous UTC close on 2026-12-21, a -0.7511395316132097% move; separately, the five-session close-to-close change from 2026-12-14 to 2026-12-21 was -1.0023995348342085%. Cross-checks over that five-session window showed a USD basket change of 0.31502306151138804%, gold in EUR -0.567834556608493%, gold in JPY -1.1504783708916055%, real yield +9 bp, and dollar as dollarPressure. On the one-day cross-check, the USD basket was -0.033133662710504996%, gold in EUR -0.8824033395815611%, gold in JPY -0.7791976509202936%, real yield +3 bp, and dollar as mixed. The S&P 500 and VIX cross-checks are pending, so the risk reading is incomplete and lowers confidence. The ECB/Frankfurter approximation for the USD basket was 106.20888375281103 on 2026-12-22 versus 106.14075004994025 on 2026-12-21, +0.06419184228367847%, status red; this is a six-rate ECB approximation, not ICE DXY or an intraday quote.",
+      "flows": "US spot BTC ETF flow evidence uses the Dashboard’s verified trading-day history. The last confirmed session is 2026-12-21, with -$217 million, per Daily Market Report; disclosureState is confirmed and carryForward is false. The current direction is outflow, a streak of 1, and the cumulative amount is -$217 million. Recent sessions were -$281.6 million on 2026-12-16, -$89.3 million on 2026-12-17, +$12.6 million on 2026-12-18, and -$217 million on 2026-12-21. ExpectedTradingDayDue is false. Separately, stablecoin total market value from DefiLlama was $278.88150615126 billion on 2026-12-22, with a seven-day change of -0.6436338729694957% from 2026-12-15, status red. I treat those as capital-flow checks only; they do not prove ETF flows caused price moves.",
+      "sentiment": "Fear & Greed from Alternative.me was 12, labeled 极度恐惧, as of 2026-12-22T00:00:00.000Z and fresh; that is extreme fear, which usually reflects weak risk appetite but is not a timing signal by itself. Binance USDⓈ-M BTCUSDT top traders were measured at 2026-12-22T21:15:00.000Z: accountRatio 2.6456 compares counts of accounts, positionRatio 2.1507 compares sizes of positions, and bookAccountRatio 0.8129346840036287 divides the latter by the former. That pair is yellow and contributes 0 positioning points. These ratios apply only to top traders from one five-minute observation; they do not establish market-wide positioning, position size per trader, or a directional prediction.",
+      "onchain": "Valuation is divided. Checkonchain’s true market mean was $68,776.19 on 2026-12-21, fresh, with BTC at a -31.156991555362413% deviation, which says price is below that reference. Coin Metrics’ 200-week mean was $68,694.64241466114 as of 2026-12-20T23:59:59.999Z, with ratio 0.6892473215566931; I treat this old mean only as a dated reference and do not use it as a live trigger. The MVRV Z-Score from Coin Metrics/calculated Z was -0.15 on 2026-12-21, status green, and the Puell Multiple from Checkonchain was 0.52 on 2026-12-21, status yellow. The Z-score and price-below-cost references suggest deep drawdown territory, but the same dated snapshot cannot tell us whether that is improving.",
+      "watch": "Here’s what would make the cautious base case stronger: another confirmed ETF outflow session, and continued weak stablecoin total market value from DefiLlama. Here’s what would invalidate it: ETF flows turn positive and Fear & Greed stops falling; that would argue against the defensive read. The top-trader pair would need to improve from yellow, and a current matched pair matters more than an old one. Macro confidence would rise only with the pending S&P 500 and VIX cross-checks filled in; until then, the risk reading stays incomplete. For strategy MNAV, capital data was as of 2026-11-08 with status incomplete, while the fuckbtc.com reference was mnav 1.0313 generated 2026-12-14T13:17:10.000Z and status green; because the capital disclosure is incomplete, I keep it as a separate check and do not use it as a strong current signal."
     },
     "fedPolicyVersion": 2,
-    "checkedAt": "2026-12-21T07:25:43.368Z",
-    "generatedAt": "2026-12-21T07:27:20.462Z",
-    "expiresAt": "2026-12-21T09:27:20.462Z",
+    "checkedAt": "2026-12-22T21:24:42.707Z",
+    "generatedAt": "2026-12-22T21:25:11.215Z",
+    "expiresAt": "2026-12-22T23:25:11.215Z",
     "dashboardSnapshot": {
-      "version": 1797837943368,
-      "generatedAt": "2026-12-21T07:25:43.368Z"
+      "version": 1797974682707,
+      "generatedAt": "2026-12-22T21:24:42.707Z"
     },
     "marketSnapshot": {
-      "version": 7466,
-      "generatedAt": "2026-12-21T07:25:01.605Z",
+      "version": 8102,
+      "generatedAt": "2026-12-22T21:20:16.021Z",
       "sources": [
         "Daily Market Report",
         "Binance USDⓈ-M",
