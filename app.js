@@ -4,7 +4,7 @@ import { mnavBasisQuality, mnavHealthRows } from "./mnav-source.js?v=20261114-mn
 import { etfHealthRows } from "./etf-health.js?v=20261003-health";
 import { detectLocalMaintenance } from "./maintenance-mode.js?v=20261023-local-progress";
 import { nextEtfTradingDate } from "./scripts/manual-etf-flow.mjs?v=20260906-5";
-import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261216-etf-carry";
+import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261222-channels";
 import { dashboardSnapshotView, validateBriefingReport } from "./briefing-state.js?v=20261211-fed-chair";
 import { marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261216-etf-carry";
 

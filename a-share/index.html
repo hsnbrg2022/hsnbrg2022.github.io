@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1016">
+  <title>大A · 看板追踪器</title>
+  <link rel="stylesheet" href="../channels.css">
+  <link rel="stylesheet" href="./flow.css">
+</head>
+<body>
+  <div class="site-bar">
+    <a class="brand" href="../" aria-label="返回首页">
+      <span class="site-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+      <small>看板追踪器</small>
+    </a>
+    <nav aria-label="频道">
+        <a href="../"><span lang="zh">加密</span><span lang="en">Crypto</span></a>
+        <a href="../a-share/" aria-current="page"><span lang="zh">大A</span><span lang="en">A-Shares</span></a>
+        <a href="../cross-asset-energy/"><span lang="zh">资产能量</span><span lang="en">Asset Energy</span></a>
+    </nav>
+    <span class="sample">示例数据</span>
+  </div>
+  <main>
+    <section aria-labelledby="flow-title">
+      <div class="heading">
+        <div>
+          <h1 id="flow-title">板块资金流</h1>
+          <p id="description">累计涨跌幅与主力净额</p>
+        </div>
+        <div class="switch" role="group" aria-label="交易日周期" id="period">
+          <button value="1">今日</button><button value="3">3日</button><button value="5" aria-pressed="true">5日</button>
+          <button value="10">10日</button><button value="20">20日</button><button value="60">60日</button>
+        </div>
+      </div>
+      <div class="switch" role="group" aria-label="排行依据" id="sort">
+        <button value="flow" aria-pressed="true">按资金流</button><button value="change">按涨跌幅</button>
+      </div>
+      <div id="rankings" aria-live="polite" aria-atomic="true"></div>
+      <noscript>请启用 JavaScript 查看板块资金流。</noscript>
+    </section>
+  </main>
+  <script type="module" src="./flow.js"></script>
+</body>
+</html>

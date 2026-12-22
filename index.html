@@ -4,39 +4,36 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0b0e0f">
-  <title>加密看板追踪器</title>
-  <meta name="description" content="资金面、宏观、链上估值与仓位情绪的每日加密市场看板。">
+  <title>看板追踪器</title>
+  <meta name="description" content="追踪加密市场信号、A 股板块资金流与跨资产能量变化。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://hsnbrg2022.github.io/">
-  <meta property="og:title" content="加密看板追踪器">
-  <meta property="og:description" content="资金面、宏观、链上估值与仓位情绪的每日加密市场看板。">
+  <meta property="og:title" content="看板追踪器">
+  <meta property="og:description" content="追踪加密市场信号、A 股板块资金流与跨资产能量变化。">
   <meta property="og:image" content="https://hsnbrg2022.github.io/og.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="加密看板追踪器">
-  <meta name="twitter:description" content="资金面、宏观、链上估值与仓位情绪的每日加密市场看板。">
+  <meta name="twitter:title" content="看板追踪器">
+  <meta name="twitter:description" content="追踪加密市场信号、A 股板块资金流与跨资产能量变化。">
   <meta name="twitter:image" content="https://hsnbrg2022.github.io/og.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=20261208-macro-monitor">
-  <style>
-    .cross-asset-channel { display: inline-flex; align-items: center; gap: .35em; text-decoration: none; }
-    @media (max-width: 760px) {
-      .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; height: auto; padding-block: 8px; row-gap: 6px; }
-      .cross-asset-channel { grid-column: 1 / -1; grid-row: 2; justify-self: start; min-height: 32px; }
-      .topbar .toolbar { grid-column: 2; grid-row: 1; }
-    }
-  </style>
+  <link rel="stylesheet" href="./channels.css">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
   <div class="ambient ambient-two"></div>
-  <header class="topbar">
+  <div class="site-bar">
     <a class="brand" href="#top" aria-label="回到顶部">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span><strong>CRYPTO SIGNAL</strong><small>加密看板追踪器</small></span>
+      <span class="site-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+      <small>看板追踪器</small>
     </a>
-    <a class="button button-ghost cross-asset-channel" href="./cross-asset-energy/" target="_blank" rel="noopener">跨资产能量状态识别 <span aria-hidden="true">↗</span></a>
+    <nav aria-label="频道">
+        <a href="./" aria-current="page"><span lang="zh">加密</span><span lang="en">Crypto</span></a>
+        <a href="./a-share/"><span lang="zh">大A</span><span lang="en">A-Shares</span></a>
+        <a href="./cross-asset-energy/"><span lang="zh">资产能量</span><span lang="en">Asset Energy</span></a>
+    </nav>
     <div class="toolbar">
       <button id="languageButton" class="button button-ghost language-button" type="button" title="Switch to English">EN</button>
       <span id="modePill" class="mode-pill">公开只读版</span>
@@ -45,7 +42,7 @@
         <span class="refresh-icon">↻</span> 刷新最新数据
       </button>
     </div>
-  </header>
+  </div>
 
   <main id="top" class="shell">
     <p id="refreshProgress" class="refresh-progress" role="status" aria-live="polite" aria-atomic="true" hidden></p>
@@ -146,7 +143,7 @@
   </main>
 
   <footer>
-    <span>CRYPTO SIGNAL TRACKER · PUBLIC VIEW</span>
+    <span>DASHBOARD TRACKER · PUBLIC VIEW</span>
     <p>公开访客可刷新实时公开数据；手工指标保持发布口径。仅供研究与信息整理，不构成投资建议。</p>
   </footer>
 
@@ -223,6 +220,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./app.js?v=20261216-etf-carry"></script>
+  <script type="module" src="./app.js?v=20261222-channels"></script>
 </body>
 </html>
