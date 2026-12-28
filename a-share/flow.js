@@ -6,8 +6,8 @@ const tips={
 refreshPolicy:"北京时间每半小时更新，点击重新同步。显示行情源时间。",
 boardSystem:"按东方财富行业和概念分类，全部按板块代码去重。板块之间可能共享成分股。",
 compositeFormula:"同方向按最小值和最大值归一到 0–100，再按连续天数 45%、净额 35%、涨跌幅 20% 加权。流出榜反向计算。",
-streakRule:"从最新交易日回溯，每天严格大于 1 亿元，流出严格小于 −1 亿元。≥ 表示仅能确认的下限。",
-netFlowDef:"东方财富超大、大、中、小单净额相加，单位亿元。与主力净额、外盘减内盘口径不同。",
+streakRule:"按每日主力净额从最新交易日回溯，流入严格大于 1 亿元，流出严格小于 −1 亿元。≥ 表示仅能确认的下限。",
+netFlowDef:"东方财富主力净额 = 超大单净额 + 大单净额。今日取 f62，5 日和 10 日取 f164 和 f174，其他周期按交易日累加，单位亿元。",
 cond1:"满分 100，80 分起为核心，60 分起为观察。仅作研究参考，分数不代表收益概率。",
 cond2:"二期待定，当前未参与筛选。",divergenceSort:"二期指标尚未启用，当前按分数排序。",
 buffettFramework:"从估值、盈利、现金流、护城河、成长及风险收益六方面核验。第 5 关仅作风险提示。",
@@ -24,10 +24,10 @@ function rank(){
  if(!flow)return
  const scope=flow.sectors.filter(s=>type==="all"||s.boardType===type)
  const rows=scope.filter(s=>s.periods[days]).map(s=>({...s,n:s.periods[days].netYi,c:s.periods[days].changePct}))
- $("description").textContent=`${flow.meta.tradingDate} · ${days===1?"当日":days+" 日累计"} · 四档净额（亿元） · 覆盖 ${rows.length}/${scope.length} 个板块${rows.length<scope.length?"，历史回填中，仅在已覆盖范围排名":""} · 点击板块查看成分股`
- const max=Math.max(.0001,...rows.map(r=>Math.abs(sort==="change"?r.c:r.n)))
+ $("description").textContent=`${flow.meta.tradingDate} · ${days===1?"当日":days+" 日累计"} · 主力净额（亿元） · 覆盖 ${rows.length}/${scope.length} 个板块${rows.length<scope.length?"，历史回填中，仅在已覆盖范围排名":""} · 可确认连续天数 ${rows.filter(r=>Math.max(r.inflowStreak,r.outflowStreak)<r.historyDays).length}/${rows.length}，≥ 为已知下限 · 强度条按各榜独立缩放 · 点击板块查看成分股`
  $("rankings").innerHTML=[1,-1].map(d=>{
  const up=d>0, side=up?"流入":"流出", list=rows.filter(r=>d*(sort==="change"?r.c:r.n)>0)
+ const max=Math.max(.0001,...list.map(r=>Math.abs(sort==="change"?r.c:r.n)))
  const metrics=list.map(r=>[up?r.inflowStreak:r.outflowStreak,Math.max(0,d*r.n),d*r.c])
  const ranges=[0,1,2].map(i=>[Math.min(...metrics.map(m=>m[i])),Math.max(...metrics.map(m=>m[i]))])
  const ranked=list.map((r,j)=>{
@@ -37,7 +37,7 @@ function rank(){
  const key=r=>({flow:d*r.n,change:d*r.c,streak:r.t,composite:r.score})[sort]
  ranked.sort((a,b)=>key(b)-key(a)||Math.abs(b.n)-Math.abs(a.n)||a.name.localeCompare(b.name,"zh"))
  return `<div class="${up?"up":"down"}"><h2 class="col-title">${sort==="change"?(up?"涨幅榜":"跌幅榜"):"资金净"+side}<small>TOP ${Math.min(10,list.length)}</small></h2>
- <div class="col-header"><span>板块</span><span>涨跌幅</span><span>强度</span><span ${tip("netFlowDef")}>四档净额</span><span ${tip("streakRule")}>连续天数</span><span ${tip("compositeFormula")}>综合分</span></div>
+ <div class="col-header"><span>板块</span><span>涨跌幅</span><span>强度</span><span ${tip("netFlowDef")}>主力净额</span><span ${tip("streakRule")}>连续天数</span><span ${tip("compositeFormula")}>综合分</span></div>
  <ol class="flow-list">${ranked.slice(0,10).map(r=>{
  const ind=r.boardType==="industry"
  return `<li><button class="sector-btn" data-sector="${esc(r.id)}" data-tip="${esc(r.name)} · ${ind?"行业":"概念"}"><span class="board-tag ${ind?"ind":"con"}">${ind?"行":"概"}</span><span>${esc(r.name)}</span></button>
@@ -170,15 +170,15 @@ for(const event of ["pointerover","focusin"])document.addEventListener(event,e=>
 })
 for(const k of ["scroll","focusout","pointerout","resize"])window.addEventListener(k,hide,true)
 async function load(name,attempt=0){
- const url=BASE+"/a-share-data/"+name+".json"
+ const url=BASE+"/a-share-data/"+name+".json"+(name==="sector_flow"?"?basis=main_f62":"")
  try{
  const res=await fetch(url,{signal:AbortSignal.timeout(30000),cache:"no-store"})
  if(!res.ok)throw Error()
  const obj=await res.clone().json()
- if(!obj.meta)throw Error()
+ if(!obj.meta||(name==="sector_flow"&&obj.meta.netDefinition!=="main_net_f62"))throw Error()
  try{await (await caches.open("ashare-v1")).put(url,res)}catch{}
  return obj
- }catch{if(attempt<2){await new Promise(resolve=>setTimeout(resolve,900*(attempt+1)));return load(name,attempt+1)}const old=await caches.match(url);if(old)return {...await old.json(),delayed:true};throw Error()}
+ }catch{if(attempt<2){await new Promise(resolve=>setTimeout(resolve,900*(attempt+1)));return load(name,attempt+1)}const old=await (await caches.open("ashare-v1")).match(url);if(old){const data=await old.json();if(name!=="sector_flow"||data.meta?.netDefinition==="main_net_f62")return {...data,delayed:true}}throw Error()}
 }
 async function refresh(){
  $("refreshBtn").disabled=true
