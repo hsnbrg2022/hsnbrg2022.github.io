@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0d1016">
   <title>大A · 看板追踪器</title>
   <link rel="stylesheet" href="../channels.css">
-  <link rel="stylesheet" href="./flow.css?v=20261228">
+  <link rel="stylesheet" href="./flow.css?v=20261229-r3">
 </head>
 <body>
   <div class="site-bar">
@@ -21,10 +21,9 @@
     </nav>
     <div class="toolbar">
       <button class="refresh-btn" id="refreshBtn" data-tip="refreshPolicy">
-        <span class="refresh-dot"></span>
+        <span class="refresh-dot" id="refreshDot"></span>
         <span id="refreshLabel">正在同步</span>
       </button>
-
     </div>
   </div>
 
@@ -33,7 +32,10 @@
     <section class="panel" aria-labelledby="flow-title">
       <div class="heading">
         <div>
-          <h1 id="flow-title">板块资金流 <span class="ver-pill">东方财富</span></h1>
+          <h1 id="flow-title">
+            板块资金流
+            <span class="ver-pill has-tip-plain" tabindex="0" data-tip="dataSource">东方财富 ⓘ</span>
+          </h1>
           <p class="sub" id="description">
             正在获取板块数据 · 点击<b>板块名称</b>展开板块成分股，点击<b>股票名称</b>查看 AI 巴菲特选股详情
           </p>
@@ -96,7 +98,7 @@
           <p class="sub">
             <span class="has-tip" tabindex="0" data-tip="universeRule">A股非ST/非高杠杆金融</span> ·
             <span class="has-tip" tabindex="0" data-tip="sourcePriority">数据来源与核验范围</span> ·
-            <span class="has-tip" tabindex="0" data-tip="scoreConflictRule">总分≥80单门槛未过保留打标</span>
+            <span class="has-tip" tabindex="0" data-tip="scoreConflictRule">高分打标与正式组合分离</span>
           </p>
         </div>
         <div class="switch buffett-tabs" role="group" aria-label="巴菲特选股视图" id="buffettTab">
@@ -123,5 +125,5 @@
   <!-- 全局悬浮气泡容器 -->
   <div id="floatingTip" role="tooltip" aria-hidden="true"></div>
 
-  <script type="module" src="./flow.js?v=main-f62-20261228"></script>
+  <script type="module" src="./flow.js?v=main-f62-20261229-r3"></script>
 </body></html>

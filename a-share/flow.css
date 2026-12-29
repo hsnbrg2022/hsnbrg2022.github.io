@@ -543,8 +543,21 @@
 .switch button {padding:0 11px}
 .site-bar .toolbar {justify-self:end}
 .sector-btn span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
-.col-header,ol.flow-list li {grid-template-columns:minmax(95px,1.5fr) 60px 1fr 72px 88px 51px;gap:5px}
+.col-header,ol.flow-list li {grid-template-columns:minmax(95px,1.5fr) 62px 1fr 84px 88px 51px;gap:5px}
 .col-header{font-size:12px}
+.flat{color:var(--muted)}
+.refresh-dot.warn{background:var(--gold);box-shadow:0 0 8px #eac17a88}
+.refresh-btn.delayed{border-color:#efb44d44;color:#f6d496}
+.drawer-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%}
+.warn-note{color:var(--gold) !important;background:#efb44d10;border:1px solid #efb44d33;border-radius:10px;padding:7px 11px;margin:0 0 10px !important}
+.buffett-quote .ds-obs{margin-top:8px;padding-top:8px;border-top:1px solid #ffffff16;font-size:12.5px;color:#cfd7e6;line-height:1.6}
+.buffett-quote .ds-obs b{color:#9fd8ff;font-weight:600}
+.muted-quote{color:var(--faint) !important;font-style:italic;font-size:12.5px !important}
+.ref-candidates{margin-top:16px;padding:12px 14px;border:1px dashed #ffffff1e;border-radius:14px;background:#ffffff03}
+.ref-candidates summary{color:var(--gold);font-weight:500;font-size:13px}
+.ref-candidates .sub{margin-bottom:10px}
+.portfolio-meta{display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.pf-weight{margin-left:auto;font-size:13px;color:var(--mint);font-variant-numeric:tabular-nums}
 #floatingTip{white-space:pre-line;max-height:80vh;overflow:hidden}
 .d-filter-bar:empty{display:none}
 .d-body{overscroll-behavior:contain}
@@ -562,7 +575,7 @@ summary{cursor:pointer}
 @media(max-width:710px){
 .switch{border-radius:14px}
 .switch button{padding:0 8px;font-size:12px}
-ol.flow-list li{grid-template-columns:minmax(110px,1fr) 55px .55fr 68px;row-gap:1px}
+ol.flow-list li{grid-template-columns:minmax(102px,1fr) 56px .5fr 76px;row-gap:1px}
 .streak-pill{grid-column:1/3}
 .d-head,.d-filter-bar,.d-body,.d-foot{padding:10px}
 .d-title{font-size:15px}
