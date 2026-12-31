@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1016">
+  <title>个股深度分析 · 大A · 看板追踪器</title>
+  <link rel="stylesheet" href="../channels.css">
+  <link rel="stylesheet" href="./flow.css?v=20261231-v4">
+</head>
+<body>
+  <div class="site-bar">
+    <a class="brand" href="../" aria-label="返回首页">
+      <span class="site-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+      <small>看板追踪器</small>
+    </a>
+    <nav aria-label="频道">
+      <a href="../"><span lang="zh">加密</span><span lang="en">Crypto</span></a>
+      <a href="../a-share/" aria-current="page"><span lang="zh">大A</span><span lang="en">A-Shares</span></a>
+      <a href="../cross-asset-energy/"><span lang="zh">资产能量</span><span lang="en">Asset Energy</span></a>
+    </nav>
+    <div class="toolbar">
+      <a class="refresh-btn" href="./history.html">分析历史 Top 100 ›</a>
+    </div>
+  </div>
+
+  <main>
+    <div class="subnav-bar" role="navigation" aria-label="大A子页面">
+      <div class="subnav-tabs">
+        <a class="subnav-btn" href="./index.html">大A首页</a>
+        <a class="subnav-btn active" href="./stock.html" aria-current="page">个股分析页 <span class="subnav-count" id="subnavStockTag">—</span></a>
+        <a class="subnav-btn" href="./history.html">分析历史 Top 100</a>
+      </div>
+      <form class="inline-switch-form" id="stockSwitchForm" novalidate autocomplete="off">
+        <input class="inline-input" id="stockSwitchInput" required maxlength="24" aria-label="切换或分析股票" placeholder="输入 6 位代码或简称">
+        <button type="submit" class="hero-btn secondary" id="stockSwitchBtn" title="分析结果将参与公开排名">分析切换</button>
+      </form>
+    </div>
+
+    <div class="entry-msg" id="stockPageMsg" role="status"></div>
+    <div id="stockDetailRoot" aria-live="polite">
+      <div class="empty-box">正在载入个股深度分析数据…</div>
+    </div>
+  </main>
+
+  <div id="floatingTip" role="tooltip" aria-hidden="true"></div>
+  <script type="module" src="./stock.js?v=20261231-v4"></script>
+</body></html>

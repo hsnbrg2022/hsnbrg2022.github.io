@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1016">
+  <title>分析历史 Top 100 · 大A · 看板追踪器</title>
+  <link rel="stylesheet" href="../channels.css">
+  <link rel="stylesheet" href="./flow.css?v=20261231-v4">
+</head>
+<body>
+  <div class="site-bar">
+    <a class="brand" href="../" aria-label="返回首页">
+      <span class="site-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+      <small>看板追踪器</small>
+    </a>
+    <nav aria-label="频道">
+      <a href="../"><span lang="zh">加密</span><span lang="en">Crypto</span></a>
+      <a href="../a-share/" aria-current="page"><span lang="zh">大A</span><span lang="en">A-Shares</span></a>
+      <a href="../cross-asset-energy/"><span lang="zh">资产能量</span><span lang="en">Asset Energy</span></a>
+    </nav>
+    <div class="toolbar">
+      <button class="refresh-btn" id="histRefreshBtn">
+        <span class="refresh-dot" id="histRefreshDot"></span>
+        <span id="histRefreshLabel">刷新榜单</span>
+      </button>
+    </div>
+  </div>
+
+  <main>
+    <div class="subnav-bar" role="navigation" aria-label="大A子页面">
+      <div class="subnav-tabs">
+        <a class="subnav-btn" href="./index.html">大A首页</a>
+        <a class="subnav-btn" href="./stock.html">个股分析页</a>
+        <a class="subnav-btn active" href="./history.html" aria-current="page">分析历史 Top 100 <span class="subnav-count" id="subnavHistCount">0</span></a>
+      </div>
+      <a class="back-btn" href="./index.html">‹ 返回大A首页查股</a>
+    </div>
+
+    <section class="panel">
+      <div class="heading">
+        <div>
+          <h1>
+            分析历史 · 综合评分 Top 100 排行榜
+            <span class="ver-pill">最多展示评分最高前 100 只</span>
+            <i class="tip-icon" tabindex="0" data-tip="historyPolicy" aria-label="分析历史规则说明">?</i>
+          </h1>
+          <p class="sub">支持按<b>综合评分</b>、<b>个股主力净流入（今日/3日/5日/10日）</b>、<b>所在主行业板块净流入（今日/3日/5日/10日）</b>多维排序；点击任意标的进入独立个股分析页。</p>
+        </div>
+      </div>
+
+      <div class="hist-kpis" id="histKpis"></div>
+
+      <div class="hist-toolbar">
+        <div class="ht-row">
+          <div class="ht-group">
+            <span>排序维度：</span>
+            <div class="switch" id="histSortMetric" role="group" aria-label="排序维度">
+              <button value="score" aria-pressed="true">综合评分</button>
+              <button value="stockFlow">个股净流入</button>
+              <button value="sectorFlow">所在板块净流入</button>
+            </div>
+            <div class="switch" id="histSortPeriod" role="group" aria-label="资金周期" style="display:none">
+              <button value="1">今日</button>
+              <button value="3">3日</button>
+              <button value="5" aria-pressed="true">5日</button>
+              <button value="10">10日</button>
+            </div>
+            <button type="button" class="dir-btn" id="histSortDirBtn">降序 ↓</button>
+          </div>
+          <div class="ht-group">
+            <input class="ht-search" id="histSearch" aria-label="筛选股票" placeholder="筛选代码 / 名称 / 行业 / 概念">
+          </div>
+        </div>
+        <div class="ht-row">
+          <div class="ht-group">
+            <span>综合评级：</span>
+            <div class="switch" id="histTierFilter" role="group" aria-label="综合评级筛选">
+              <button value="all" aria-pressed="true">全部</button>
+              <button value="tier-a">优选 ≥80</button>
+              <button value="tier-b">关注 65–79</button>
+              <button value="tier-c">中性 50–64</button>
+              <button value="tier-d">偏弱 &lt;50</button>
+            </div>
+          </div>
+          <div class="ht-group">
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#cdd6e6;font-size:12.5px">
+              <input type="checkbox" id="histSmartOnly" style="accent-color:#79dfbf;width:15px;height:15px">
+              仅看「户减额增」聪明钱集中标的
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="histTableWrap">
+        <div class="empty-box">正在载入分析历史 Top 100…</div>
+      </div>
+
+      <div class="panel-foot">
+        <div><b>排序口径注明</b>：所在板块净流入默认唯一绑定该股所属<b>东方财富主行业板块</b>，确保排序确定可复现；鼠标悬停板块净额可查看 1/3/5/10 日全周期数据。</div>
+        <div>底层独立数据库全量留存，榜单自动截取综合评分前 100 名 · 定时刷新不产生额外 AI 费用。</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="floatingTip" role="tooltip" aria-hidden="true"></div>
+  <script type="module" src="./history.js?v=20261231-v4"></script>
+</body></html>

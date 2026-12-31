@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0d1016">
   <title>大A · 看板追踪器</title>
   <link rel="stylesheet" href="../channels.css">
-  <link rel="stylesheet" href="./flow.css?v=20261229-r3">
+  <link rel="stylesheet" href="./flow.css?v=20261231-v4">
 </head>
 <body>
   <div class="site-bar">
@@ -15,9 +15,9 @@
       <small>看板追踪器</small>
     </a>
     <nav aria-label="频道">
-        <a href="../"><span lang="zh">加密</span><span lang="en">Crypto</span></a>
-        <a href="../a-share/" aria-current="page"><span lang="zh">大A</span><span lang="en">A-Shares</span></a>
-        <a href="../cross-asset-energy/"><span lang="zh">资产能量</span><span lang="en">Asset Energy</span></a>
+      <a href="../"><span lang="zh">加密</span><span lang="en">Crypto</span></a>
+      <a href="../a-share/" aria-current="page"><span lang="zh">大A</span><span lang="en">A-Shares</span></a>
+      <a href="../cross-asset-energy/"><span lang="zh">资产能量</span><span lang="en">Asset Energy</span></a>
     </nav>
     <div class="toolbar">
       <button class="refresh-btn" id="refreshBtn" data-tip="refreshPolicy">
@@ -28,6 +28,57 @@
   </div>
 
   <main id="top">
+    <!-- ==================== 频道子导航 ==================== -->
+    <div class="subnav-bar" role="navigation" aria-label="大A子页面">
+      <div class="subnav-tabs">
+        <a class="subnav-btn active" href="./index.html" aria-current="page">大A首页</a>
+        <a class="subnav-btn" href="./stock.html" id="subnavStockLink">个股分析页</a>
+        <a class="subnav-btn" href="./history.html" id="subnavHistLink">分析历史 Top 100 <span class="subnav-count" id="subnavHistCount">0</span></a>
+      </div>
+      <div class="route-hint">输入代码或简称，或点击成分股查看详情</div>
+    </div>
+
+    <!-- ==================== 功能 0：独立个股分析入口 & 分析历史预览 ==================== -->
+    <section class="entry-panel" aria-label="个股分析独立入口">
+      <div class="entry-left">
+        <div class="entry-head">
+          <span class="entry-title">个股深度分析</span>
+          <span class="ver-pill">分析结果参与公开排名</span>
+          <i class="tip-icon" tabindex="0" data-tip="stockAnalyzeEntry" aria-label="个股分析说明">?</i>
+        </div>
+        <form class="search-box-wrap" id="homeSearchForm" novalidate autocomplete="off">
+          <div class="search-input-wrap">
+            <svg class="search-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+            </svg>
+            <input class="hero-input" id="homeSearchInput" required maxlength="24" aria-label="股票代码或简称" placeholder="6 位代码或完整简称">
+          </div>
+          <button type="submit" class="hero-btn" id="homeSearchSubmit">开始分析 ›</button>
+        </form>
+        <div class="quick-row">
+          <span>快捷试算：</span>
+          <button type="button" class="qchip" data-quick-analyze="600519">贵州茅台 600519</button>
+          <button type="button" class="qchip" data-quick-analyze="300750">宁德时代 300750</button>
+          <button type="button" class="qchip" data-quick-analyze="000999">华润三九 000999</button>
+          <button type="button" class="qchip" data-quick-analyze="002517">恺英网络 002517</button>
+        </div>
+        <div class="entry-msg" id="homeSearchMsg" role="status"></div>
+      </div>
+
+      <div class="entry-right">
+        <div class="er-head">
+          <span class="er-title">
+            分析历史 Top 100
+            <span class="ver-pill blue" id="erCountPill">0 / 100</span>
+          </span>
+          <a class="er-link" href="./history.html">查看完整榜单与排序 ›</a>
+        </div>
+        <div class="mini-hist-list" id="homeMiniHistory">
+          <div class="empty-mini">正在载入分析历史…</div>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== 功能 1：板块资金流 ==================== -->
     <section class="panel" aria-labelledby="flow-title">
       <div class="heading">
@@ -37,7 +88,7 @@
             <span class="ver-pill has-tip-plain" tabindex="0" data-tip="dataSource">东方财富 ⓘ</span>
           </h1>
           <p class="sub" id="description">
-            正在获取板块数据 · 点击<b>板块名称</b>展开板块成分股，点击<b>股票名称</b>查看 AI 巴菲特选股详情
+            正在获取板块数据 · 点击<b>板块名称</b>展开板块成分股，点击<b>股票名称</b>跳转独立个股分析页
           </p>
         </div>
         <div class="switch" role="group" aria-label="交易日周期" id="period">
@@ -82,7 +133,7 @@
           <span class="has-tip" tabindex="0" data-tip="cond2">条件二 日线比价下轨上抬（待定）</span>，预留排序
           <span class="has-tip" tabindex="0" data-tip="divergenceSort">比价背离 ↓（待定）</span>。
         </div>
-        <div>提示：鼠标悬停在带虚线或 <i class="tip-icon" style="margin:0 2px">?</i> 的指标、数据源、连续天数与综合分上可查看完整气泡说明。</div>
+        <div>提示：鼠标悬停在带虚线或 <i class="tip-icon" style="margin:0 2px">?</i> 的指标上可查看完整气泡说明；个股代码查询请使用页面顶部独立入口。</div>
       </div>
     </section>
 
@@ -103,7 +154,6 @@
         </div>
         <div class="switch buffett-tabs" role="group" aria-label="巴菲特选股视图" id="buffettTab">
           <button value="portfolio" aria-pressed="true">A股伯克希尔组合</button>
-          <button value="manual" id="manualTabBtn">手动分析池 (0)</button>
           <button value="funnel">全市场筛选总览</button>
           <button value="rejected">典型淘汰案例</button>
         </div>
@@ -113,9 +163,9 @@
     </section>
   </main>
 
-  <!-- ==================== 右侧双层抽屉 ==================== -->
+  <!-- ==================== 右侧板块成分股抽屉（已移除股票分析表单） ==================== -->
   <div class="mask" id="mask"></div>
-  <aside inert role="dialog" aria-label="板块与股票详情" class="drawer" id="drawer" aria-hidden="true">
+  <aside inert role="dialog" aria-label="板块成分股列表" class="drawer" id="drawer" aria-hidden="true">
     <div class="d-head" id="dHead"></div>
     <div class="d-filter-bar" id="dFilterBar"></div>
     <div class="d-body" id="dBody"></div>
@@ -125,5 +175,5 @@
   <!-- 全局悬浮气泡容器 -->
   <div id="floatingTip" role="tooltip" aria-hidden="true"></div>
 
-  <script type="module" src="./flow.js?v=main-f62-20261229-r3"></script>
+  <script type="module" src="./flow.js?v=20261231-v4"></script>
 </body></html>
