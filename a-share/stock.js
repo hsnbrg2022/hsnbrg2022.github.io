@@ -26,16 +26,40 @@ export function validateQuery(raw) {
   return { ok: true, value: q }
 }
 
+function fmtWeightPct(w) {
+  const pct = Number(w || 0) * 100
+  return Math.abs(pct - Math.round(pct)) < 0.05 ? `${Math.round(pct)}%` : `${pct.toFixed(1)}%`
+}
+
+export function formatFusionWeights(fusion) {
+  const w = fusion?.weights || {}
+  const items = []
+  if (w.vps > 0) items.push(`VPS ${fmtWeightPct(w.vps)}`)
+  if (w.mainFlow > 0) items.push(`主力 ${fmtWeightPct(w.mainFlow)}`)
+  if (w.sector > 0) items.push(`行业 ${fmtWeightPct(w.sector)}`)
+  if (!items.length) return ""
+  const missing = []
+  if (!(w.mainFlow > 0)) missing.push("主力")
+  if (!(w.sector > 0)) missing.push("行业")
+  if (!(w.vps > 0)) missing.push("VPS")
+  const suffix = (fusion?.reweighted && missing.length) ? `（${missing.join("/")}缺失已重权）` : ""
+  return items.join(" + ") + suffix
+}
+
 export function buildOverallWeightTip(s) {
   const o = s.overall || {}
   const w = o.weights || {}
   const contrib = o.contrib || {}
   const cz = s.cangzhangbi || {}
   const f = s.flow || {}
+  const fusionStr = f.fusion ? formatFusionWeights(f.fusion) : ""
+  const capLabel = fusionStr
+    ? `资金面（${fusionStr}）`
+    : "资金面（多周期主力+行业共振）"
   return [
     "综合评分权重说明（一期实装 3 维度，满分 100）",
     `• 基本面（五维评分卡）：${((w.fundamental || 0) * 100).toFixed(1)}%  →  ${s.fundamental?.totalScore ?? 0} × ${((w.fundamental || 0) * 100).toFixed(1)}% = ${contrib.fundamental ?? 0} 分`,
-    `• 资金面（多周期主力+行业共振）：${((w.capital || 0) * 100).toFixed(1)}%  →  ${f.valid ? `${f.score} × ${((w.capital || 0) * 100).toFixed(1)}% = ${contrib.capital ?? 0} 分` : "资金历史待补采，权重动态重分配"}`,
+    `• ${capLabel}：${((w.capital || 0) * 100).toFixed(1)}%  →  ${f.valid ? `${f.score} × ${((w.capital || 0) * 100).toFixed(1)}% = ${contrib.capital ?? 0} 分` : "资金历史待补采，权重动态重分配"}`,
     `• 仓账比（聪明钱筹码集中度）：${((w.cangzhangbi || 0) * 100).toFixed(1)}%  →  ${cz.valid ? `${cz.score} × ${((w.cangzhangbi || 0) * 100).toFixed(1)}% = ${contrib.cangzhangbi ?? 0} 分` : "缺省/新股期不计分，权重已按比例重分配至有效维度"}`,
     "• 比价面（2.4 二期待定）：0%（预留二期权重 15%）",
     "• 五问六有（2.5 二期待定）：0%（预留二期权重 15%）",
@@ -52,8 +76,10 @@ export function renderCzbSvg(series) {
   const W = 540, H = 195, padL = 46, padR = 48, padT = 22, padB = 30
   const plotW = W - padL - padR, plotH = H - padT - padB
   const maxH = Math.max(...series.map(d => d.holders)) * 1.15 || 1
-  const minA = Math.min(...series.map(d => d.avgAmtWan)) * 0.85
-  const maxA = Math.max(...series.map(d => d.avgAmtWan)) * 1.12 || 1
+  const finiteAmts = series.map(d => d.avgAmtWan).filter(Number.isFinite)
+  const hasAmtLine = finiteAmts.length >= 2
+  const minA = hasAmtLine ? Math.min(...finiteAmts) * 0.85 : 0
+  const maxA = hasAmtLine ? (Math.max(...finiteAmts) * 1.12 || 1) : 1
   const spanA = Math.max(0.1, maxA - minA)
   const stepX = plotW / series.length
 
@@ -64,18 +90,22 @@ export function renderCzbSvg(series) {
     const y = padT + plotH - bh
     const fill = d.ratio < 0 ? "#58d5a066" : d.ratio > 0 ? "#ff778555" : "#7aa7ff55"
     const stroke = d.ratio < 0 ? "#58d5a0" : d.ratio > 0 ? "#ff7785" : "#7aa7ff"
-    const tip = `${d.date}\n股东户数：${d.holders.toLocaleString()} 户（环比 ${signed(d.ratio, "%")}）\n户均持股金额：${d.avgAmtWan} 万元\n去价户均流通股增速：${signed(d.avgSharesRatio, "%")}`
+    const amtTxt = Number.isFinite(d.avgAmtWan)
+      ? `${d.avgAmtWan} 万元${d.estimated ? "（当前市值估算）" : ""}`
+      : "缺失（补源无历史实值）"
+    const srTxt = Number.isFinite(d.avgSharesRatio) ? signed(d.avgSharesRatio, "%") : "缺失（补源无历史实值）"
+    const tip = `${d.date}\n股东户数：${d.holders.toLocaleString()} 户（环比 ${signed(d.ratio, "%")}）\n户均持股金额：${amtTxt}\n去价户均流通股增速：${srTxt}`
     return `<g data-tip="${esc(tip)}" style="cursor:help">
       <rect x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1"/>
       <text x="${cx.toFixed(1)}" y="${(H - 10).toFixed(1)}" text-anchor="middle" fill="#8b94a8" font-size="10.5">${esc(d.date.slice(2))}</text>
     </g>`
   }).join("")
 
-  const pts = series.map((d, i) => ({
+  const pts = hasAmtLine ? series.map((d, i) => Number.isFinite(d.avgAmtWan) ? ({
     cx: padL + stepX * (i + 0.5),
     cy: padT + plotH - ((d.avgAmtWan - minA) / spanA) * plotH,
     d,
-  }))
+  }) : null).filter(Boolean) : []
   const poly = pts.map(p => `${p.cx.toFixed(1)},${p.cy.toFixed(1)}`).join(" ")
   const dots = pts.map(p => `
     <circle cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="4.2" fill="#eac17a" stroke="#10131b" stroke-width="1.5"/>
@@ -87,20 +117,96 @@ export function renderCzbSvg(series) {
     <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#ffffff0c" stroke-dasharray="3 3"/>
     <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" fill="#7d8597" font-size="10">${(maxH / 10000).toFixed(1)}万户</text>
     <text x="${padL - 6}" y="${padT + plotH}" text-anchor="end" fill="#7d8597" font-size="10">0</text>
-    <text x="${W - padR + 6}" y="${padT + 4}" text-anchor="start" fill="#eac17a" font-size="10">${maxA.toFixed(0)}万</text>
-    <text x="${W - padR + 6}" y="${padT + plotH}" text-anchor="start" fill="#eac17a" font-size="10">${minA.toFixed(0)}万</text>
+    ${hasAmtLine ? `
+      <text x="${W - padR + 6}" y="${padT + 4}" text-anchor="start" fill="#eac17a" font-size="10">${maxA.toFixed(0)}万</text>
+      <text x="${W - padR + 6}" y="${padT + plotH}" text-anchor="start" fill="#eac17a" font-size="10">${minA.toFixed(0)}万</text>
+    ` : `<text x="${W - padR}" y="${padT + 10}" text-anchor="end" fill="#8b94a8" font-size="10">补源无历史户均金额实值</text>`}
     ${bars}
-    <polyline fill="none" stroke="#eac17a" stroke-width="2.2" points="${poly}"/>
-    ${dots}
+    ${hasAmtLine ? `<polyline fill="none" stroke="#eac17a" stroke-width="2.2" points="${poly}"/>${dots}` : ""}
   </svg>`
 }
 
 const FLOW_DEF_TIP = [
-  "2.2 资金面口径说明（与首页全站统一）",
-  "• 东方财富定义：主力净流入 ≡ 超大单净流入 + 大单净流入",
+  "2.2 资金面口径说明（V4.1 双引擎融合）",
+  "• 东方财富定义：主力净流入 ≡ 超大单净流入 + 大单净流入（中单 4–20万 / 小单 <4万）",
   "• 盘口恒等式：超大单 + 大单 + 中单 + 小单 ≈ 0（四档相加会互相抵消为残差）",
-  "• 本版统一以「主力净流入」为汇总主指标，并同步展示 超大单 / 大单 / 中单 / 小单 全部五档净额与净占比。",
+  "• 降级补源：东财多日资金流断链时由 Tushare Pro moneyflow 补齐（中单 5–20万 / 小单 <5万），已归档东财收盘日优先不被覆盖。",
+  "• V4.1 融合公式：资金面子分 = 50% 量价强度(VPS) + 30% 多周期主力净流入 + 20% 主行业5日共振（任一缺项按有效权重动态重分配）。",
 ].join("\n")
+
+const VPS_TIP = [
+  "量价强度（VPS · Volume-Price Strength，0–100）反拆单独立引擎",
+  "• 完全不依赖按金额切分的大小单阈值，天然免疫机构 TWAP/VWAP 算法拆单与高低价股失真",
+  "• CMF 收盘承接（35 分）：60% 20日 + 40% 5日资金流向强度（衡量收盘价在日内振幅中的真实承接）",
+  "• 涨跌量比 UDVR（25 分）：近 20 已收盘交易日上涨日均成交额 / 下跌日均成交额（对数映射）",
+  "• 量能激活 V-Boost（20 分）：分状态评估 5日/20日量比（缩量锁仓不误杀，放量滞涨自动压分警示）",
+  "• OBV 与 MA20 趋势（20 分）：成交额加权 OBV 偏离度（12）+ 股价相对 20 日均线位置（8）",
+  "• 严格剔除未收盘日（<15:00 CST）半天 K 线；一字涨跌停自带零除保护。",
+].join("\n")
+
+function vpsSourceLabel(src) {
+  const s = String(src || "")
+  if (s.startsWith("tushare")) return "Tushare 前复权"
+  if (s.startsWith("tencent")) return "腾讯前复权"
+  if (s.startsWith("sina")) return "新浪日K"
+  return "多源前复权"
+}
+
+export function renderVpsCard(v, fusion, quadrant) {
+  if (!v || !v.valid) {
+    return `<div class="vps-box vps-empty">
+      <span><b>量价强度（VPS · 反拆单引擎）：</b>${esc(v?.reason || "待收盘同步后自动计算")}</span>
+    </div>`
+  }
+  const sub = v.subScores || {}
+  const m = v.metrics || {}
+  const rt = v.intraday || null
+  const gCls = v.score >= 68 ? "ok" : v.score >= 55 ? "blue" : v.score >= 42 ? "mid" : "high"
+  const factors = [
+    ["CMF 收盘承接", sub.cmf ?? 0, 35],
+    ["涨跌量比 UDVR", sub.udvr ?? 0, 25],
+    ["量能激活 V-Boost", sub.boost ?? 0, 20],
+    ["OBV / MA20 趋势", sub.trend ?? 0, 20],
+  ]
+  const fusionStr = formatFusionWeights(fusion)
+  const fusionTxt = fusionStr ? `资金面融合：${fusionStr}` : ""
+  return `
+    <div class="vps-box">
+      <div class="vps-head">
+        <div class="vps-title">
+          <span>量价强度（VPS · 反拆单独立引擎）</span>
+          <span class="ver-pill ${gCls}">${esc(v.grade)} · ${Number(v.score).toFixed(1)} / 100</span>
+          <i class="tip-icon" tabindex="0" data-tip="${esc(VPS_TIP)}">?</i>
+        </div>
+        <div class="vps-meta">
+          <span class="chip">${esc(vpsSourceLabel(v.source))}</span>
+          <span class="chip">收盘窗口截至 ${esc(v.lastClosedDate || "—")}</span>
+          ${rt && Number.isFinite(rt.outerRatio) ? `<span class="chip blue" data-tip="腾讯盘中实时盘口参考（外盘主动买 / 内外盘总和），不混入近20日已收盘量价窗口">盘中外盘买比 <b>${fmt(rt.outerRatio, "%", 1)}</b>${Number.isFinite(rt.volRatio) ? ` · 量比 ${fmt(rt.volRatio, "", 2)}` : ""}</span>` : ""}
+        </div>
+      </div>
+      <div class="vps-factors">
+        ${factors.map(([nm, val, mx]) => {
+          const r = val / mx
+          const bCls = r >= 0.68 ? "" : r >= 0.45 ? "mid" : "low"
+          return `<div class="vps-f-item">
+            <div class="vps-f-top"><span>${nm}</span><b>${Number(val).toFixed(1)} / ${mx}</b></div>
+            <div class="sc-bar ${bCls}"><i style="width:${Math.max(0, Math.min(100, 100 * val / mx)).toFixed(0)}%"></i></div>
+          </div>`
+        }).join("")}
+      </div>
+      <div class="vps-metrics">
+        <span>CMF20 <b class="${signCls(m.cmf20)}">${signed(m.cmf20, "", 3)}</b></span>
+        <span>CMF5 <b class="${signCls(m.cmf5)}">${signed(m.cmf5, "", 3)}</b></span>
+        <span>涨跌量比 <b class="${m.udvr >= 1.15 ? "up" : m.udvr <= 0.85 ? "down" : "flat"}">${fmt(m.udvr, "x", 2)}</b></span>
+        <span>5/20量比 <b>${fmt(m.vr5_20, "x", 2)}</b></span>
+        <span>5日涨跌 <b class="${signCls(m.ret5)}">${signed(m.ret5, "%", 2)}</b></span>
+        <span>偏离MA20 <b class="${signCls(m.pxVsMa20)}">${signed(m.pxVsMa20, "%", 2)}</b></span>
+        ${fusionTxt ? `<span class="vps-fusion-note">${esc(fusionTxt)}</span>` : ""}
+      </div>
+      ${v.stagnationWarn ? `<div class="warn-note" style="margin-top:8px;padding:7px 11px;font-size:12px">⚠ 触发放量滞涨保护：近 5 日放量明显但涨幅受阻且收盘承接偏弱（CMF5 &lt; 0），警惕冲高派发。</div>` : ""}
+      ${quadrant && (quadrant.code === "stealth_accum" || quadrant.code === "fake_inflow") ? `<div class="vps-diag-note ${esc(quadrant.severity)}"><b>四象限交叉提示 · ${esc(quadrant.label)}：</b>${esc(quadrant.detail)}</div>` : ""}
+    </div>`
+}
 
 const CZB_TIP = [
   "2.6 仓账比（聪明钱筹码集中度）算法说明",
@@ -159,6 +265,30 @@ export function renderStockMarkup(s, stockFlowDays = "5") {
     const residualTxt = Math.abs(residual) <= 1 ? `四档对倒校验：${residual.toFixed(1)} 万 ≈ 0` : `四档汇总残差（中性盘/集合竞价差）：${residual.toFixed(1)} 万（不作主口径）`
     const maxAbsDaily = Math.max(100, ...(f.daily || []).map(x => Math.abs(x.main)))
     const winN = parseInt(activeDay, 10)
+    const winDaily = (f.daily || []).slice(-winN)
+    let srcMode = fp.sourceMode
+    let tsDays = fp.tushareDays
+    let emDays = fp.eastmoneyDays
+    if (!srcMode) {
+      tsDays = winDaily.filter(d => d.flowSource === "tushare_mf_5w").length
+      emDays = winDaily.length - tsDays
+      srcMode = tsDays === 0 ? "eastmoney" : (emDays === 0 ? "tushare_mf_5w" : "mixed")
+    }
+    const midThreshold = srcMode === "tushare_mf_5w"
+      ? "5–20万 (TS)"
+      : srcMode === "mixed"
+        ? "混合 4–20万 / 5–20万"
+        : "4–20万"
+    const smallThreshold = srcMode === "tushare_mf_5w"
+      ? "<5万 (TS)"
+      : srcMode === "mixed"
+        ? "混合 <4万 / <5万"
+        : "<4万"
+    const mixedBanner = srcMode === "mixed"
+      ? `<div class="warn-note" style="margin-top:10px;padding:7px 11px;font-size:12px">⚠ 当前 ${activeDay} 日窗口为混合数据源（东方财富 ${emDays ?? "?"} 日 + Tushare 补源 ${tsDays ?? "?"} 日）：东财小单 &lt;4万 / 中单 4–20万，Tushare 小单 &lt;5万 / 中单 5–20万；逐日柱体悬浮提示已标注对应来源。</div>`
+      : srcMode === "tushare_mf_5w"
+        ? `<div class="warn-note" style="margin-top:10px;padding:7px 11px;font-size:12px">ℹ 当前 ${activeDay} 日窗口全部来自 Tushare Pro moneyflow 补源（中单 5–20万、小单 &lt;5万）。</div>`
+        : ""
     return `
       <div class="flow-grid-5">
         <div class="flow-card main-card" data-tip="${esc(FLOW_DEF_TIP)}">
@@ -177,16 +307,17 @@ export function renderStockMarkup(s, stockFlowDays = "5") {
           <div class="fc-sub"><span>净占比 ${signed(fp.bigPct, "%")}</span><span>主力构成项</span></div>
         </div>
         <div class="flow-card">
-          <div class="fc-k"><span>中单净流入</span><span style="color:var(--faint)">4–20万</span></div>
+          <div class="fc-k"><span>中单净流入</span><span style="color:var(--faint)">${esc(midThreshold)}</span></div>
           <div class="fc-v ${signCls(fp.mid)}">${fmtWan(fp.mid)}</div>
           <div class="fc-sub"><span>净占比 ${signed(fp.midPct, "%")}</span><span>中户资金</span></div>
         </div>
         <div class="flow-card">
-          <div class="fc-k"><span>小单净流入</span><span style="color:var(--faint)">&lt;4万</span></div>
+          <div class="fc-k"><span>小单净流入</span><span style="color:var(--faint)">${esc(smallThreshold)}</span></div>
           <div class="fc-v ${signCls(fp.small)}">${fmtWan(fp.small)}</div>
           <div class="fc-sub"><span>净占比 ${signed(fp.smallPct, "%")}</span><span>散户资金</span></div>
         </div>
       </div>
+      ${mixedBanner}
       <div class="battle-strip">
         <div class="battle-labels">
           <span><b>主力资金（超大单+大单）：</b><span class="${signCls(fp.main)}">${fmtWan(fp.main)}</span></span>
@@ -208,8 +339,11 @@ export function renderStockMarkup(s, stockFlowDays = "5") {
             ${f.daily.map((d, idx) => {
               const inWin = idx >= f.daily.length - winN
               const h = Math.max(4, Math.round(Math.abs(d.main) / maxAbsDaily * 44))
+              const chgLabel = Number.isFinite(d.chg) ? `涨跌 ${signed(d.chg, "%")}` : "涨跌 缺失"
+              const srcTxt = d.flowSource === "tushare_mf_5w" ? "Tushare 补源（小单<5万）" : "东方财富（小单<4万）"
               const dTip = [
-                `${d.date}（涨跌 ${signed(d.chg, "%")}）`,
+                `${d.date}（${chgLabel}）`,
+                `来源：${srcTxt}`,
                 `主力净流入：${fmtWan(d.main)}（${signed(d.mainPct, "%")}）`,
                 `超大单：${fmtWan(d.super)}  |  大单：${fmtWan(d.big)}`,
                 `中单：${fmtWan(d.mid)}  |  小单：${fmtWan(d.small)}`,
@@ -254,6 +388,8 @@ export function renderStockMarkup(s, stockFlowDays = "5") {
         <div class="sh-meta-chips">
           <span class="chip blue">主行业：${esc(ind.name)}${ind.id ? " (" + esc(ind.id) + ")" : ""}</span>
           <span class="chip">流通市值 ${fmt(s.mcapYi, " 亿", 1)}</span>
+          ${Number.isFinite(s.dailyBasic?.dvTtm) && s.dailyBasic.dvTtm > 0 ? `<span class="chip" data-tip="来源：Tushare Pro daily_basic（${esc(s.dailyBasic.tradeDate || "")}）">股息率 ${fmt(s.dailyBasic.dvTtm, "%")}</span>` : ""}
+          ${Number.isFinite(s.dailyBasic?.turnoverRateF) ? `<span class="chip" data-tip="自由流通股本换手率（剔除大股东锁定筹码），来源：Tushare Pro">自由换手 ${fmt(s.dailyBasic.turnoverRateF, "%")}</span>` : ""}
           <span class="chip">行情日期 ${esc(s.asOfDate)}</span>
           <span class="chip">财报口径 ${esc(s.reportPeriod)}</span>
           ${s.analyzedAt ? `<span class="chip">分析时间 ${esc(String(s.analyzedAt).slice(5, 16).replace("T", " "))}</span>` : ""}
@@ -365,9 +501,11 @@ export function renderStockMarkup(s, stockFlowDays = "5") {
       <div class="heading">
         <div>
           <h2 class="sec-h">
-            2.2 资金面 · 五档资金流向与周期趋势
+            2.2 资金面 · 五档资金流向与量价强度
             <span class="ver-pill blue">${f.valid ? `资金面子分 ${f.score} / 100` : "资金待补采"}</span>
+            ${f.quadrant && f.quadrant.code && f.quadrant.code !== "partial" ? `<span class="quadrant-pill ${esc(f.quadrant.severity || "mid")}" tabindex="0" data-tip="${esc(f.quadrant.detail || "")}">${esc(f.quadrant.label)} ⓘ</span>` : ""}
             <span class="ver-pill gold has-tip-plain" tabindex="0" data-tip="${esc(FLOW_DEF_TIP)}">口径：主力 = 超大单+大单 ⓘ</span>
+            ${f.hasTushareFallback ? `<span class="ver-pill violet has-tip-plain" tabindex="0" data-tip="部分历史日线由 Tushare Pro moneyflow 补源（小单阈值 <5万，略宽于东财 <4万；东财已归档收盘日保持优先不被覆盖）。">含 Tushare 补源 ⓘ</span>` : ""}
           </h2>
           <p class="sub">资金截至 ${esc(f.tradingDate || s.asOfDate)} · 缺失周期不计分 · 所在主行业「${esc(ind.name)}」5日 ${signed(ind5, " 亿")}</p>
         </div>
@@ -378,6 +516,7 @@ export function renderStockMarkup(s, stockFlowDays = "5") {
         </div>
       </div>
       ${flowBody}
+      ${renderVpsCard(f.vps, f.fusion, f.quadrant)}
     </section>
 
     <!-- ===== 2.3 基本面 + 2.6 仓账比 ===== -->
@@ -443,7 +582,7 @@ export function renderStockMarkup(s, stockFlowDays = "5") {
                 <span class="mtag ${cls}">${lbl}</span>
               </div>
               ${kvs}
-              <div class="gate-src">${esc(g.source)}</div>
+              <div class="gate-src">${esc(g.source)}${g.pePctSource ? " · " + esc(g.pePctSource) : ""}</div>
             </div>`
           }).join("")}
         </div>
@@ -455,6 +594,7 @@ export function renderStockMarkup(s, stockFlowDays = "5") {
             <h2 class="sec-h">
               2.6 仓账比 · 聪明钱筹码集中度
               <span class="czb-pill ${esc(cz.status)}">${esc(cz.statusLabel)}</span>
+              ${cz.source === "tushare.stk_holdernumber" ? `<span class="ver-pill violet">Tushare 补源</span>` : ""}
               <i class="tip-icon" tabindex="0" data-tip="${esc(CZB_TIP)}">?</i>
             </h2>
             <p class="sub">量化「仓（单户持仓）÷ 账（股东户数）」变化：持仓人变少且去价户均持股上升，印证大资金吸筹。</p>
@@ -470,14 +610,14 @@ export function renderStockMarkup(s, stockFlowDays = "5") {
               <div class="d">环比 <b class="${cz.holderRatio < 0 ? "up" : "down"}">${signed(cz.holderRatio, "%")}</b> · 近3期 ${signed(cz.cum3Ratio, "%")}</div>
             </div>
             <div class="czb-kpi">
-              <div class="k"><span>户均持股金额</span><span>${esc(cz.holdFocus)}</span></div>
-              <div class="v">${cz.avgHoldAmtWan} 万元</div>
-              <div class="d">较上期 <b class="${signCls(cz.avgHoldAmtChg)}">${signed(cz.avgHoldAmtChg, "%")}</b></div>
+              <div class="k"><span>户均持股金额${cz.avgHoldAmtEstimated ? "（当前市值估算）" : ""}</span><span>${esc(cz.holdFocus)}</span></div>
+              <div class="v">${Number.isFinite(cz.avgHoldAmtWan) ? `${cz.avgHoldAmtWan} 万元` : "缺失"}</div>
+              <div class="d">${Number.isFinite(cz.avgHoldAmtChg) ? `较上期 <b class="${signCls(cz.avgHoldAmtChg)}">${signed(cz.avgHoldAmtChg, "%")}</b>` : "补源无历史实值（不重复计分）"}</div>
             </div>
-            <div class="czb-kpi" data-tip="核心防踩坑指标：采用东方财富 AVG_FREESHARES_RATIO（户均流通股数增速），剥离股价涨跌带来的户均金额虚胖。">
-              <div class="k"><span>去价户均股数增速 ⓘ</span><span>真实集中度</span></div>
-              <div class="v ${signCls(cz.avgFreeSharesRatio)}">${signed(cz.avgFreeSharesRatio, "%")}</div>
-              <div class="d">户均流通股 ${Number(cz.avgFreeShares || 0).toLocaleString()} 股</div>
+            <div class="czb-kpi" data-tip="核心防踩坑指标：采用东方财富 AVG_FREESHARES_RATIO（户均流通股数增速），剥离股价涨跌带来的户均金额虚胖。Tushare 补源无历史实值时留空并动态重权，避免把同一户数变化重复计分。">
+              <div class="k"><span>去价户均股数增速 ⓘ</span><span>${cz.avgHoldAmtEstimated ? "补源无历史实值" : "真实集中度"}</span></div>
+              <div class="v ${signCls(cz.avgFreeSharesRatio)}">${Number.isFinite(cz.avgFreeSharesRatio) ? signed(cz.avgFreeSharesRatio, "%") : "缺失"}</div>
+              <div class="d">${Number.isFinite(cz.avgFreeShares) ? `户均流通股 ${Number(cz.avgFreeShares).toLocaleString()} 股${cz.avgHoldAmtEstimated ? "（估）" : ""}` : "无历史流通股本实值"}</div>
             </div>
             <div class="czb-kpi">
               <div class="k"><span>连续集中趋势</span><span>前十大流通占比</span></div>
@@ -489,23 +629,29 @@ export function renderStockMarkup(s, stockFlowDays = "5") {
           <div class="czb-chart-wrap">
             <div class="czb-legend">
               <span><i class="lg-dot" style="background:#58d5a0"></i>股东户数（减少=绿 / 增加=红）</span>
-              <span><i class="lg-dot" style="background:#eac17a"></i>户均持股金额（万元 · 折线）</span>
+              ${cz.avgHoldAmtEstimated ? `<span style="color:var(--faint)">Tushare 补源仅展示历史户数实值，不推算历史户均折线</span>` : `<span><i class="lg-dot" style="background:#eac17a"></i>户均持股金额（万元 · 折线）</span>`}
             </div>
             ${renderCzbSvg(cz.series)}
           </div>
 
           <div class="detail-block" style="margin-top:12px">
-            <h3>仓账比四因子拆解 <small>总分 ${cz.score} / 100</small></h3>
+            <h3>仓账比四因子拆解 <small>总分 ${cz.score} / 100${cz.reweighted ? " · 缺历史实值已按 3 因子动态重权" : ""}</small></h3>
             ${[
               ["户数缩减动量", cz.subScores.holder, 35],
               ["去价户均增持", cz.subScores.avg, 30],
               ["连续集中趋势", cz.subScores.trend, 20],
               ["机构控盘底座", cz.subScores.base, 15],
-            ].map(([nm, v, mx]) => `
+            ].map(([nm, v, mx]) => Number.isFinite(v) ? `
               <div class="scorecard-row">
                 <span>${nm}</span>
                 <div class="sc-bar ${v / mx >= 0.65 ? "" : v / mx >= 0.4 ? "mid" : "low"}"><i style="width:${(100 * v / mx).toFixed(0)}%"></i></div>
                 <span class="num"><b>${v}</b> / ${mx}</span>
+              </div>
+            ` : `
+              <div class="scorecard-row" style="opacity:.65">
+                <span>${nm}</span>
+                <div class="sc-bar"><i style="width:0%"></i></div>
+                <span class="num">缺实值·已重权</span>
               </div>
             `).join("")}
           </div>

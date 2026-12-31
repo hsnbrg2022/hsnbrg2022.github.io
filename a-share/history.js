@@ -175,7 +175,7 @@ function render() {
             <td class="num ${metric === "score" ? "sorted-col" : ""}" data-tip="${esc(s.summary100 || "")}">
               <span class="tier-badge ${esc(s.overall?.tierCls || "tier-c")}">${Number(s.overall?.total ?? 0).toFixed(1)} · ${esc(s.overall?.tier || "—")}</span>
             </td>
-            <td data-tip="基本面 ${s.fundamentalScore ?? "—"} 分 | 资金面 ${s.capitalScore ?? "重权"} 分 | 仓账比 ${s.cangzhangbiScore ?? "重权"} 分">
+            <td data-tip="基本面 ${s.fundamentalScore ?? "—"} 分 | 资金面 ${s.capitalScore ?? "重权"} 分${Number.isFinite(s.vpsScore) ? `（量价 VPS ${s.vpsScore} 分）` : ""} | 仓账比 ${s.cangzhangbiScore ?? "重权"} 分">
               <div class="mini-bars">
                 <span><i style="width:${s.fundamentalScore || 0}%;background:#79dfbf"></i></span>
                 <span><i style="width:${s.capitalScore || 0}%;background:#7aa7ff"></i></span>
@@ -187,8 +187,9 @@ function render() {
               <div>${fmt(s.price)}</div>
               <div class="${signCls(s.changePct)}" style="font-size:11.5px">${signed(s.changePct, "%")}</div>
             </td>
-            <td class="num ${sfActive ? "sorted-col" : ""}" data-tip="${esc(sFlowTip)}">
+            <td class="num ${sfActive ? "sorted-col" : ""}" data-tip="${esc(sFlowTip + (Number.isFinite(s.vpsScore) ? `\n• 量价强度 VPS：${s.vpsScore} 分（${s.quadrantLabel || s.vpsGrade || "—"}）` : ""))}">
               <strong class="${signCls(sFlow)}">${fmtWan(sFlow)}</strong>
+              ${s.quadrantCode === "stealth_accum" ? `<div><span class="hist-q-tag ok">似拆单吸筹</span></div>` : s.quadrantCode === "fake_inflow" ? `<div><span class="hist-q-tag high">防假流入</span></div>` : ""}
             </td>
             <td>
               <span class="board-tag ind">${esc(s.primaryIndustry?.name || "—")}</span>

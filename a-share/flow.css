@@ -915,3 +915,53 @@ table.hist-table tbody tr:hover td { background: #ffffff09; }
   .bc-date { font-size: 9px; }
   .bc-col:nth-child(4n+2):not(:last-child) .bc-date { visibility: hidden; }
 }
+
+/* V4.1 Volume-Price Strength (VPS) & 4-Quadrant Cross-Diagnosis */
+.quadrant-pill {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600;
+  padding: 2px 9px; border-radius: 999px; cursor: help; border: 1px solid transparent;
+}
+.quadrant-pill.ok { background: #38b6811f; border-color: #38b68155; color: #8ef0ce; }
+.quadrant-pill.mid { background: #4da3ff1a; border-color: #4da3ff45; color: #a7cdff; }
+.quadrant-pill.high { background: #ec576a22; border-color: #ec576a55; color: #ff9aa6; }
+.ver-pill.ok { background: #38b68122; border-color: #38b68155; color: #8ef0ce; }
+.ver-pill.mid { background: #efb44d1f; border-color: #efb44d4a; color: #ffd996; }
+.ver-pill.high { background: #ec576a22; border-color: #ec576a55; color: #ff9aa6; }
+
+.vps-box {
+  margin-top: 14px; padding: 14px 16px; border-radius: 14px;
+  background: linear-gradient(155deg, #131823, #0e121a); border: 1px solid #4da3ff30;
+}
+.vps-box.vps-empty { padding: 11px 14px; font-size: 12px; color: var(--muted); border-style: dashed; border-color: #ffffff1f; }
+.vps-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 11px; }
+.vps-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; font-weight: 650; color: #f2f5fa; }
+.vps-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.vps-factors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.vps-f-item {
+  padding: 9px 11px; border-radius: 11px; background: #ffffff05; border: 1px solid var(--line-soft);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.vps-f-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.vps-f-top b { color: #eef2fa; font-weight: 650; }
+.vps-metrics {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding-top: 9px;
+  border-top: 1px solid var(--line-soft); font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums;
+}
+.vps-metrics b { color: #dce4f2; margin-left: 3px; }
+.vps-fusion-note { margin-left: auto; color: #8fb8ff; }
+.vps-diag-note {
+  margin-top: 9px; padding: 8px 12px; border-radius: 10px; font-size: 12px; line-height: 1.55;
+}
+.vps-diag-note.ok { background: #38b68116; border: 1px solid #38b68142; color: #96f0d1; }
+.vps-diag-note.high { background: #ec576a16; border: 1px solid #ec576a45; color: #ffadb6; }
+.hist-q-tag { display: inline-block; margin-top: 2px; font-size: 10px; padding: 1px 6px; border-radius: 999px; }
+.hist-q-tag.ok { background: #38b6811c; color: #8ef0ce; }
+.hist-q-tag.high { background: #ec576a1e; color: #ff9aa6; }
+
+@media (max-width: 960px) {
+  .vps-factors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vps-fusion-note { margin-left: 0; width: 100%; }
+}
+@media (max-width: 600px) {
+  .vps-factors { grid-template-columns: 1fr; }
+}
