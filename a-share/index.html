@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0d1016">
   <title>大A · 看板追踪器</title>
   <link rel="stylesheet" href="../channels.css">
-  <link rel="stylesheet" href="./flow.css?v=20261231-v41r1">
+  <link rel="stylesheet" href="./flow.css?v=20270101-theme1r1">
 </head>
 <body>
   <div class="site-bar">
@@ -137,6 +137,58 @@
       </div>
     </section>
 
+    <!-- ==================== 功能 2：主流题材 · 五问六有框架（DeepSeek + Tushare + 东财） ==================== -->
+    <section class="panel theme-panel" aria-labelledby="theme-title">
+      <div class="heading">
+        <div>
+          <h1 id="theme-title">
+            主流题材 · 五问六有框架
+            <span class="ver-pill">DeepSeek AI</span>
+            <span class="ver-pill blue">Tushare + 东财</span>
+            <i class="tip-icon" tabindex="0" data-tip="主流题材五问六有 V2 框架：\n• 盘前基本面 5 问（DeepSeek 基于东财新闻与交易所公告实时定性，满分 5.0 分）：催化与预期差、事件量级、想象空间、预期持续性、情绪与新颖度。\n• 盘中/盘后盘面 6 有（客观定量，按四档两市成交额动态分级，D1~D2 启动期与 D3~D7 主升期解耦）：宽度、强度、容量、弹性、高度、换手。\n• 断板反馈校准：核心高标闷杀/核按钮触发综合评级强制下调一档。\n• 点击任意龙头股直达独立个股分析页；无数据项严禁估算，标为「缺失-未核验」。" aria-label="主流题材五问六有说明">?</i>
+          </h1>
+          <p class="sub" id="themeSubtitle">正在载入近 5 个交易日主流题材定量数据与 DeepSeek 盘前五问研判…</p>
+        </div>
+        <div class="switch" role="group" aria-label="主流题材视图" id="themeViewTab">
+          <button value="cards" aria-pressed="true">主线精选</button>
+          <button value="table">全量6有排行</button>
+          <button value="broken">断板与观察清单</button>
+        </div>
+      </div>
+
+      <div id="themeKpiBar" class="kpi-grid theme-kpi-grid"></div>
+
+      <div class="controls-row theme-controls-row">
+        <div class="meta-strip">
+          <div class="switch" role="group" aria-label="题材级别筛选" id="themeVerdictFilter">
+            <button value="all" aria-pressed="true">全部候选</button>
+            <button value="confirmed_main">确认主流</button>
+            <button value="potential_main">潜质主流</button>
+            <button value="major_branch">大分支</button>
+            <button value="anomaly">纯资金异动</button>
+          </div>
+          <span class="formula-badge has-tip-plain" tabindex="0" data-tip="V2 综合判定矩阵：\n• 确认主流：5问≥4.0 且 6有=6/6 且无断板核杀\n• 潜质主流：5问≥4.0 且 6有=4~5/6（或启动期D1~D2待高度确认）\n• 大分支：5问 3.0~3.5 且 6有≥4/6（或纯情绪抱团6/6）\n• 一日游：6有≤3/6 一律放弃；断板核杀触发评级下调一档">
+            盘面6有为纲 · DeepSeek 5问定格局 <i class="tip-icon">?</i>
+          </span>
+        </div>
+
+        <form class="theme-ai-form" id="themeAnalyzeForm" novalidate autocomplete="off">
+          <input class="theme-ai-input" id="themeAnalyzeInput" maxlength="32" placeholder="输入题材名或板块代码（如 信创、机器人）" aria-label="指定题材 DeepSeek 研判">
+          <button type="submit" class="theme-ai-btn" id="themeAnalyzeSubmit">DeepSeek 五问研判 ›</button>
+        </form>
+      </div>
+      <div class="theme-status-msg" id="themeAnalyzeMsg" role="status"></div>
+
+      <div id="themeContent" aria-live="polite">
+        <div class="empty-box">正在载入主流题材「五问六有」数据…</div>
+      </div>
+
+      <div class="panel-foot">
+        <div id="themeAuditFoot">数据来源：Tushare 2000积分日线缓存 + 东方财富涨跌停/炸板/龙虎榜/可转债 + 腾讯实时盘口 + DeepSeek 盘前五问。</div>
+        <div>提示：悬停 <b>5问 / 6有</b> 点阵可查看逐项理由与来源；点击龙头/中军股票直接进入独立个股分析页。</div>
+      </div>
+    </section>
+
     <!-- ==================== 附：AI 巴菲特选股总览 & A股伯克希尔组合 ==================== -->
     <section class="panel" aria-labelledby="buffett-title">
       <div class="heading">
@@ -176,4 +228,5 @@
   <div id="floatingTip" role="tooltip" aria-hidden="true"></div>
 
   <script type="module" src="./flow.js?v=20261231-v4"></script>
+  <script type="module" src="./theme.js?v=20270101-theme1r3"></script>
 </body></html>

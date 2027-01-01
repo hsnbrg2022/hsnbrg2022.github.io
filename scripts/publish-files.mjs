@@ -10,7 +10,7 @@ export const PUBLICATION_FILES = Object.freeze([
   ".github/workflows/update-true-market-mean.yml",
   ".github/workflows/update-weekly-mean.yml",
   ".nojekyll", "channels.css",
-  "a-share/index.html", "a-share/flow.css", "a-share/flow.js",
+  "a-share/index.html", "a-share/flow.css", "a-share/flow.js", "a-share/theme.js",
   "a-share/stock.html", "a-share/stock.js",
   "a-share/history.html", "a-share/history.js",
   "cross-asset-energy/index.html", "cross-asset-energy/assessment-view.js",
