@@ -1,3 +1,5 @@
+import { initAiGuardUi } from "./ai-auth.js?v=20270102-aiguard1"
+
 const BASE = window.__ASHARE_API_BASE__ || "https://43.156.93.132"
 const $ = id => document.getElementById(id)
 const esc = s => String(s ?? "缺失-未核验").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";")
@@ -412,12 +414,12 @@ async function runStockAnalyze(rawQuery) {
   analyzing = true
   if (inp) inp.disabled = true
   if (btn) { btn.disabled = true; btn.textContent = "分析中…" }
-  if (msg) { msg.className = "entry-msg"; msg.textContent = "正在拉取五档资金、基本面、筹码仓账比与 AI 核验…" }
+  if (msg) { msg.className = "entry-msg"; msg.textContent = "正在拉取免费五档资金、基本面与筹码仓账比（不消耗 AI 额度）…" }
   try {
     const res = await fetch(BASE + "/api/a-share/stock/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: v.value }),
+      body: JSON.stringify({ query: v.value, includeAi: false }),
       signal: AbortSignal.timeout(28000),
     })
     if (!res.ok) {
@@ -585,6 +587,7 @@ async function refresh() {
 }
 
 if (typeof window !== "undefined" && !window.__ASHARE_NO_AUTO_INIT__) {
+  initAiGuardUi(BASE)
   refresh()
   setInterval(refresh, 1800000)
 }

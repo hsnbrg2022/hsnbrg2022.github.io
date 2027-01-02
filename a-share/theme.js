@@ -5,6 +5,8 @@
  * - 复用全局 #floatingTip 悬浮说明气泡与 ./stock.html?code= 独立个股跳转
  */
 
+import { initAiGuardUi, postExplicitAi, refreshBudgetBadge } from "./ai-auth.js?v=20270102-aiguard1"
+
 const BASE = window.__ASHARE_API_BASE__ || "https://43.156.93.132"
 const $ = id => document.getElementById(id)
 const esc = s => String(s ?? "缺失-未核验").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";")
@@ -219,15 +221,15 @@ function renderThemeCard(t, idx) {
     : `盘面6有预评：${esc(sm.grade || "未知")}（宽度 ${t.ztCountT} 只、板块成交 ${fmt(t.boardAmountYi, "亿", 0)}、断板反馈：${esc(t.brokenFeedback?.signal || "缺失")}）。点击右上按钮触发 DeepSeek 盘前五问研判。`
 
   const hasAi = ai.aiStatus === "complete" || ai.aiStatus === "partial_evidence"
+  const isHistAi = ai.aiStatus === "historical_readonly"
   const aiMetaTag = ai.model
-    ? `DeepSeek (${esc(ai.model)})${ai.cached ? " · 缓存命中" : ""}`
-    : "DeepSeek 盘前五问"
-  const aiActionHtml = hasAi
+    ? `DeepSeek (${esc(ai.model)})${isHistAi ? " · 历史只读(" + esc(ai.historicalTargetDate || ai.targetDate || "") + ")" : (ai.cached ? " · 缓存命中" : "")}`
+    : (ai.aiStatus === "expired_historical" ? "历史研判已过期（仅定量）" : (ai.aiStatus === "pending_budget" ? "预算受限（仅定量）" : "DeepSeek 盘前五问"))
+  const aiActionHtml = (hasAi || isHistAi)
     ? `<span class="tc-ai-actions">
-         <button type="button" class="tc-recalc-btn" data-analyze-board="${esc(t.boardId)}" data-force="0" ${tip("优先复用当日 24 小时有效缓存，不重复扣费")}>同步缓存</button>
-         <button type="button" class="tc-force-btn" data-analyze-board="${esc(t.boardId)}" data-force="1" ${tip("跳过当日 24 小时缓存，强制重新调用 DeepSeek 付费接口刷新五问")}>强制重新研判</button>
+         <button type="button" class="tc-recalc-btn" data-analyze-board="${esc(t.boardId)}" data-cache-only="1" ${tip("仅读取当日已有缓存，免费免口令，不发起 DeepSeek 调用")}>同步缓存</button>
        </span>`
-    : `<button type="button" class="tc-recalc-btn" data-analyze-board="${esc(t.boardId)}" data-force="0" ${tip("优先复用当日缓存；若首次研判将调用 DeepSeek 一次并写入 24h 缓存")}>DeepSeek 五问研判 ›</button>`
+    : `<button type="button" class="tc-recalc-btn" data-analyze-board="${esc(t.boardId)}" data-cache-only="0" ${tip("优先命中当日缓存免口令；当前交易日首次研判需输入口令并计入预算")}>DeepSeek 五问研判 ›</button>`
 
   return `
     <article class="theme-card verdict-${esc(fv.badgeCls || "pending")}" data-board-id="${esc(t.boardId)}">
@@ -334,7 +336,7 @@ function renderTableView() {
               <td><b>${sm.passCount ?? 0}/6</b>${sm.partialCount ? ` (+${sm.partialCount}弱)` : ""}</td>
               <td class="${t.brokenFeedback?.downgradeTriggered ? "down" : ""}">${esc((t.brokenFeedback?.signal || "缺失").slice(0, 12))}</td>
               <td><span class="verdict-badge ${esc(fv.badgeCls)}">${esc(fv.label)}</span></td>
-              <td><button type="button" class="tc-recalc-btn" data-analyze-board="${esc(t.boardId)}" data-force="0" ${tip("优先复用当日 24 小时缓存；首次研判调用 DeepSeek 一次")}>AI研判</button></td>
+              <td><button type="button" class="tc-recalc-btn" data-analyze-board="${esc(t.boardId)}" data-cache-only="0" ${tip("优先复用当日 48 小时缓存免口令；当前交易日首次研判需输入口令")}>AI研判</button></td>
             </tr>`
           }).join("")}
         </tbody>
@@ -402,8 +404,13 @@ export function renderThemeSection() {
   const sub = $("themeSubtitle")
   if (sub) {
     const winStr = meta.windowStart && meta.targetDate ? `${meta.windowStart} 至 ${meta.targetDate}` : "暂无数据"
-    const aiCnt = (themes.candidateThemes || []).filter(t => t.aiReview?.summary).length
-    sub.innerHTML = `${esc(meta.targetDate || "待采集")} · 筛查窗口 <b>${esc(winStr)}</b>（${(meta.windowDates || []).length} 个交易日，${esc(meta.runMode || "实盘推演")}）· 已聚类 <b>${themes.totalClusteredThemes ?? 0}</b> 个有效题材，DeepSeek 已完成 <b>${aiCnt}</b> 个盘前五问研判`
+    const cands = themes.candidateThemes || []
+    const activeAiCnt = cands.filter(t => t.aiReview?.aiStatus === "complete" || t.aiReview?.aiStatus === "partial_evidence").length
+    const histAiCnt = cands.filter(t => t.aiReview?.aiStatus === "historical_readonly" || t.aiReview?.aiStatus === "expired_historical").length
+    const aiSummaryHtml = (meta.isCurrentTradingDay === false || (activeAiCnt === 0 && histAiCnt > 0))
+      ? `DeepSeek 当日已完成 <b>${activeAiCnt}</b> 个（历史只读 <b>${histAiCnt}</b> 个）`
+      : `DeepSeek 已完成 <b>${activeAiCnt}</b> 个盘前五问研判`
+    sub.innerHTML = `${esc(meta.targetDate || "待采集")} · 筛查窗口 <b>${esc(winStr)}</b>（${(meta.windowDates || []).length} 个交易日，${esc(meta.runMode || "实盘推演")}）· 已聚类 <b>${themes.totalClusteredThemes ?? 0}</b> 个有效题材，${aiSummaryHtml}`
   }
 
   selectSwitch("themeViewTab", viewTab)
@@ -423,37 +430,49 @@ export function renderThemeSection() {
   }
 }
 
-async function triggerDeepSeekAnalyze({ boardId = "", query = "", force = false }) {
+async function triggerDeepSeekAnalyze({ boardId = "", query = "", cacheOnly = false }) {
   if (aiBusy) return
   const msg = $("themeAnalyzeMsg")
   const btn = $("themeAnalyzeSubmit")
   const inp = $("themeAnalyzeInput")
   aiBusy = true
-  if (btn) { btn.disabled = true; btn.textContent = "DeepSeek 研判中…" }
+  if (btn) { btn.disabled = true; btn.textContent = cacheOnly ? "读取缓存中…" : "DeepSeek 研判中…" }
   if (msg) {
     msg.className = "theme-status-msg"
-    msg.textContent = `正在检索「${query || boardId}」最新东财资讯与交易所公告，并调用 DeepSeek 执行五问六有 V2 研判…`
+    msg.textContent = cacheOnly
+      ? `正在同步「${query || boardId}」当日已有缓存（免口令、零费用）…`
+      : `正在检索「${query || boardId}」最新东财资讯与交易所公告，并执行五问六有 V2 研判…`
   }
   try {
-    const res = await fetch(BASE + "/api/a-share/themes/analyze", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ boardId: boardId || null, query: query || null, force }),
-      signal: AbortSignal.timeout(30000),
-    })
+    const bodyObj = { boardId: boardId || null, query: query || null, cacheOnly: Boolean(cacheOnly), force: false }
+    const res = cacheOnly
+      ? await fetch(BASE + "/api/a-share/themes/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bodyObj),
+          signal: AbortSignal.timeout(20000),
+        })
+      : await postExplicitAi(BASE + "/api/a-share/themes/analyze", bodyObj, { timeoutMs: 30000 })
+
     if (!res.ok) {
+      let errDoc = {}
+      try { errDoc = await res.json() } catch {}
       if (res.status === 404) throw Error(`未在当日候选题材中匹配到「${query || boardId}」，请核对题材名或板块代码`)
-      if (res.status === 429) throw Error("DeepSeek 研判并发繁忙，请数秒后重试")
-      throw Error(`研判服务暂不可用（HTTP ${res.status}）`)
+      throw Error(errDoc.message || `研判服务暂不可用（HTTP ${res.status}）`)
     }
     const payload = await res.json()
     const updated = payload.theme
+    if (cacheOnly && payload.paidRequired) {
+      if (msg) {
+        msg.className = "theme-status-msg"
+        msg.textContent = `「${updated?.name || query || boardId}」当日暂无缓存（未消耗 AI 额度），请点击「DeepSeek 五问研判 ›」发起实时研判。`
+      }
+      return
+    }
     if (payload.snapshotUpdated !== false && payload.snapshot?.themes) {
-      // The server committed and reconciled ALL candidates under its publish lock.
       themeData = payload.snapshot
       renderThemeSection()
     } else if (payload.staleSnapshot || payload.snapshotUpdated !== false) {
-      // Compatibility with the old API, or a newer trading day/batch: reload all rows.
       if (!(await loadThemeScreen())) {
         themeData = null
         const sub = $("themeSubtitle")
@@ -462,13 +481,37 @@ async function triggerDeepSeekAnalyze({ boardId = "", query = "", force = false 
         if (host) host.innerHTML = '<div class="empty-box">研判已保存，但最新快照未能载入，请刷新页面。</div>'
         throw Error("研判已保存，但最新快照刷新失败，请刷新页面")
       }
+    } else if (updated?.aiReview && themeData?.themes?.candidateThemes) {
+      const idx = themeData.themes.candidateThemes.findIndex(x => x.boardId === updated.boardId)
+      if (idx >= 0) {
+        const st = updated.aiReview.aiStatus
+        if (st === "complete" || st === "partial_evidence" || st === "historical_readonly" || st === "expired_historical") {
+          themeData.themes.candidateThemes[idx] = updated
+          if (payload.isCurrentTradingDay === false) {
+            themeData.meta = { ...(themeData.meta || {}), isCurrentTradingDay: false }
+          }
+          const cands = themeData.themes.candidateThemes
+          themeData.aiMeta = {
+            ...(themeData.aiMeta || {}),
+            availableReviews: cands.filter(t => t.aiReview?.aiStatus === "complete" || t.aiReview?.aiStatus === "partial_evidence").length,
+            historicalReviews: cands.filter(t => t.aiReview?.aiStatus === "historical_readonly" || t.aiReview?.aiStatus === "expired_historical").length,
+          }
+          renderThemeSection()
+        }
+      }
     }
     if (payload.snapshotUpdated !== false && !updated?.aiReview?.summary)
       throw Error("此次研判已过期，未保留有效五问，请重新发起研判")
+    refreshBudgetBadge(BASE)
     if (msg) {
       msg.className = "theme-status-msg"
-      const cacheNote = updated?.aiReview?.cached ? "（命中当日缓存，零新增调用）" : ""
-      msg.textContent = `✓ DeepSeek 已完成「${updated?.name || query || boardId}」五问研判：${updated?.finalVerdict?.label || ""}（5问 ${fmt(updated?.aiReview?.fiveScore, "/5.0", 1)}）${cacheNote}`
+      const isHist = updated?.aiReview?.aiStatus === "historical_readonly" || payload.aiStatus === "historical_readonly"
+      const cacheNote = isHist
+        ? "（历史交易日只读缓存，非当日最新，零费用）"
+        : ((payload.cached || updated?.aiReview?.cached) ? "（命中当日缓存，零新增调用）" : "")
+      msg.textContent = isHist
+        ? `✓ 已同步「${updated?.name || query || boardId}」历史只读研判：${updated?.finalVerdict?.label || ""}（5问 ${fmt(updated?.aiReview?.fiveScore, "/5.0", 1)}）${cacheNote}`
+        : `✓ DeepSeek 已完成「${updated?.name || query || boardId}」五问研判：${updated?.finalVerdict?.label || ""}（5问 ${fmt(updated?.aiReview?.fiveScore, "/5.0", 1)}）${cacheNote}`
     }
     if (inp && query) inp.value = ""
   } catch (err) {
@@ -491,7 +534,7 @@ document.addEventListener("submit", async e => {
       if (msg) { msg.className = "theme-status-msg err"; msg.textContent = "请输入候选题材名称或板块代码（如 信创、机器人、BK1104）" }
       return
     }
-    await triggerDeepSeekAnalyze({ query: q, force: false })
+    await triggerDeepSeekAnalyze({ query: q, cacheOnly: false })
   }
 })
 
@@ -512,7 +555,7 @@ document.addEventListener("click", async e => {
   if (b.dataset.analyzeBoard) {
     await triggerDeepSeekAnalyze({
       boardId: b.dataset.analyzeBoard,
-      force: b.dataset.force === "1",
+      cacheOnly: b.dataset.cacheOnly === "1",
     })
   }
 })
@@ -542,6 +585,7 @@ document.addEventListener("click", e => {
 })
 
 if (typeof window !== "undefined" && !window.__ASHARE_NO_AUTO_INIT__) {
+  initAiGuardUi(BASE)
   loadThemeScreen()
   setInterval(loadThemeScreen, 1800000)
 }

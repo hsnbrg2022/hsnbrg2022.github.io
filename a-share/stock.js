@@ -1,3 +1,5 @@
+import { initAiGuardUi, postExplicitAi, refreshBudgetBadge } from "./ai-auth.js?v=20270102-aiguard1"
+
 const BASE = window.__ASHARE_API_BASE__ || "https://43.156.93.132"
 const $ = id => document.getElementById(id)
 const esc = s => String(s ?? "缺失-未核验").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";")
@@ -360,13 +362,13 @@ export function renderStockMarkup(s, stockFlowDays = "5") {
 
   const bannerNotice = !s.analyzed
     ? `<div class="warn-note" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-        <span>当前展示基础量化快照（尚未纳入分析历史 Top 100）。点击右侧按钮执行完整分析（含实时五档资金、F10题材板块、仓账比及 AI 核验）。</span>
-        <button type="button" class="hero-btn secondary" id="triggerFullAnalyzeBtn">立即执行完整分析</button>
+        <span>当前展示基础量化快照（尚未纳入分析历史 Top 100）。点击右侧按钮执行免费完整量化分析（实时五档资金、F10题材板块与仓账比，不消耗 AI 额度）。</span>
+        <button type="button" class="hero-btn secondary" id="triggerFullAnalyzeBtn">执行免费完整分析</button>
       </div>`
     : (s.reviewDelayed
       ? `<div class="warn-note" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-          <span>最近一次 AI 核验未成功。${s.reviewedAt ? "已沿用有效核验结果。" : "当前仅展示可验证数据。"}</span>
-          <button type="button" class="hero-btn secondary" id="triggerFullAnalyzeBtn">重试 AI 核验</button>
+          <span>${esc(s.reviewSkipMessage || "最近一次 AI 核验未完成。")}${s.reviewedAt ? " 已保留有效历史核验结果。" : " 当前展示完整免费定量数据。"}</span>
+          <button type="button" class="hero-btn secondary" id="retryAiReviewBtn">执行 AI 核验</button>
         </div>`
       : "")
 
@@ -394,7 +396,7 @@ export function renderStockMarkup(s, stockFlowDays = "5") {
           <span class="chip">财报口径 ${esc(s.reportPeriod)}</span>
           ${s.analyzedAt ? `<span class="chip">分析时间 ${esc(String(s.analyzedAt).slice(5, 16).replace("T", " "))}</span>` : ""}
           ${s.reviewedAt ? `<span class="chip">核验时间 ${esc(String(s.reviewedAt).slice(5, 16).replace("T", " "))}</span>` : ""}
-          <button type="button" class="qchip" id="refreshAnalyzeBtn">刷新分析</button>
+          <button type="button" class="qchip" id="refreshAnalyzeBtn" title="仅刷新免费实时五档资金与筹码，不触发 DeepSeek 付费调用">刷新分析（免费）</button>
         </div>
 
         <div class="theme-box">
@@ -530,6 +532,7 @@ export function renderStockMarkup(s, stockFlowDays = "5") {
             </h2>
             <p class="sub">沿用原有护城希尔概率化框架与 DeepSeek 核验逻辑，原算法零改动。</p>
           </div>
+          <button type="button" class="qchip" id="runAiReviewBtn" title="优先命中 30 天统一缓存免口令；首次或到期重评需输入 AI 访问口令">✦ AI 核验</button>
         </div>
 
         <div class="quote-banner">
@@ -747,6 +750,10 @@ function paint() {
   if (rBtn) rBtn.addEventListener("click", () => postAnalyze(currentStock.code))
   const tBtn = $("triggerFullAnalyzeBtn")
   if (tBtn) tBtn.addEventListener("click", () => postAnalyze(currentStock.code))
+  const aiBtn = $("runAiReviewBtn")
+  if (aiBtn) aiBtn.addEventListener("click", () => postAiReview(currentStock.code))
+  const retryAiBtn = $("retryAiReviewBtn")
+  if (retryAiBtn) retryAiBtn.addEventListener("click", () => postAiReview(currentStock.code))
 }
 
 async function postAnalyze(query) {
@@ -754,17 +761,17 @@ async function postAnalyze(query) {
   const msg = $("stockPageMsg")
   busy = true
   if ($("stockSwitchBtn")) $("stockSwitchBtn").disabled = true
-  if (msg) { msg.className = "entry-msg"; msg.textContent = "正在执行个股全量分析（五档资金 + 基本面 + 仓账比 + AI 核验）…" }
+  if (msg) { msg.className = "entry-msg"; msg.textContent = "正在执行免费量化分析（五档资金 + 基本面 + 仓账比，不消耗 AI 额度）…" }
   try {
     const res = await fetch(BASE + "/api/a-share/stock/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query }),
+      body: JSON.stringify({ query, includeAi: false }),
       signal: AbortSignal.timeout(28000),
     })
     if (!res.ok) {
       if (res.status === 404) throw Error("未匹配到股票，请输入 6 位代码或完整简称")
-      if (res.status === 429) throw Error("并发核验繁忙，请稍后重试")
+      if (res.status === 429) throw Error("请求频率较高，请稍后重试")
       throw Error("服务暂不可用（HTTP " + res.status + "）")
     }
     const result = await res.json()
@@ -774,11 +781,11 @@ async function postAnalyze(query) {
     } catch {}
     const nextUrl = `./stock.html?code=${encodeURIComponent(currentStock.code)}`
     if (window.history?.replaceState) window.history.replaceState(null, "", nextUrl)
-    if (msg) { msg.className = "entry-msg"; msg.textContent = `已完成 ${currentStock.name} (${currentStock.code}) 分析并收录至分析历史` }
+    if (msg) { msg.className = "entry-msg"; msg.textContent = `已完成 ${currentStock.name} (${currentStock.code}) 免费量化刷新并收录至分析历史` }
   } catch (err) {
     if (msg) {
       msg.className = "entry-msg err"
-      msg.textContent = err.name === "TimeoutError" ? "核验超时，请点击重试" : (err.message || "请求失败")
+      msg.textContent = err.name === "TimeoutError" ? "请求超时，请点击重试" : (err.message || "请求失败")
     }
   } finally {
     busy = false
@@ -786,7 +793,46 @@ async function postAnalyze(query) {
   }
 }
 
+async function postAiReview(code) {
+  if (busy || !code) return
+  const msg = $("stockPageMsg")
+  const aiBtn = $("runAiReviewBtn")
+  busy = true
+  if (aiBtn) { aiBtn.disabled = true; aiBtn.textContent = "AI 核验中…" }
+  if (msg) { msg.className = "entry-msg"; msg.textContent = `正在为 ${code} 执行 DeepSeek 基本面核验（优先命中统一缓存）…` }
+  try {
+    const res = await postExplicitAi(
+      BASE + "/api/a-share/stock/analyze",
+      { query: code, includeAi: true, aiOnly: true },
+      { timeoutMs: 28000 },
+    )
+    if (!res.ok) {
+      let errDoc = {}
+      try { errDoc = await res.json() } catch {}
+      throw Error(errDoc.message || `AI 核验暂不可用（HTTP ${res.status}）`)
+    }
+    const result = await res.json()
+    showStock(result)
+    refreshBudgetBadge(BASE)
+    if (msg) {
+      msg.className = result.reviewDelayed ? "entry-msg err" : "entry-msg"
+      msg.textContent = result.reviewDelayed
+        ? (result.reviewSkipMessage || "AI 核验暂未完成，已保留定量与有效历史缓存")
+        : `✓ 已完成 ${currentStock.name} (${currentStock.code}) DeepSeek 核验`
+    }
+  } catch (err) {
+    if (msg) {
+      msg.className = "entry-msg err"
+      msg.textContent = err.name === "TimeoutError" ? "AI 核验超时，请稍后再试" : (err.message || "AI 核验失败")
+    }
+  } finally {
+    busy = false
+    if ($("runAiReviewBtn")) { $("runAiReviewBtn").disabled = false; $("runAiReviewBtn").textContent = "✦ AI 核验" }
+  }
+}
+
 async function initStockPage() {
+  initAiGuardUi(BASE)
   const params = new URLSearchParams(window.location.search)
   const code = (params.get("code") || "").trim()
   const query = (params.get("query") || "").trim()
