@@ -4,9 +4,10 @@ import { mnavBasisQuality, mnavHealthRows } from "./mnav-source.js?v=20261114-mn
 import { etfHealthRows } from "./etf-health.js?v=20261003-health";
 import { detectLocalMaintenance } from "./maintenance-mode.js?v=20261023-local-progress";
 import { nextEtfTradingDate } from "./scripts/manual-etf-flow.mjs?v=20260906-5";
-import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20261222-channels";
+import { LANGUAGE_STORAGE_KEY, getInitialLanguage, indicatorHelp, indicatorHelpKeyForCard, indicatorHelpKeyForFact, localizeDashboard, statusLabel, t, translateMode, translateText, btcChangePresentation, btcPricePresentation, fearGreedNote } from "./i18n.js?v=20270102-pos-chart";
 import { dashboardSnapshotView, validateBriefingReport } from "./briefing-state.js?v=20261211-fed-chair";
-import { marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20261216-etf-carry";
+import { marketSnapshotId, marketSnapshotView } from "./shared-market-snapshot.js?v=20270102-pos-chart";
+import { DEFAULT_POSITIONING_CHART_RANGE, buildPositioningChartModel, formatPositioningReadout, nearestPositioningPointIndex, normalizePositioningRange, renderPositioningChartMarkup, renderPositioningSvgInner } from "./positioning-chart.js?v=20270102-pos-chart";
 
 import { goldCardView } from "./gold-card.js?v=20261204-server-data";
 
@@ -28,6 +29,8 @@ let language = getInitialLanguage();
 let currentEtfDataset;
 let editingEtfDate = "";
 let activeIndicatorTooltip;
+let positioningChartRange = DEFAULT_POSITIONING_CHART_RANGE;
+let latestPositioningReading = null;
 let IS_LOCAL_MAINTENANCE = false;
 let HAS_LOCAL_REFRESH_PROGRESS = false;
 let HAS_AI_BRIEFING = false;
@@ -222,6 +225,93 @@ function renderGoldCard(card) {
     </details>`;
 }
 
+function positioningChartLabels() {
+  return {
+    title: t(language, "positioningChartTitle"),
+    rangeAria: t(language, "positioningChartRangeAria"),
+    chartAria: t(language, "positioningChartAria"),
+    rangeSummary: t(language, "positioningChartRangeSummary"),
+    thresholdHint: t(language, "positioningChartThresholdHint"),
+    ratioShort: t(language, "positioningChartRatioShort"),
+    accountShort: t(language, "positioningChartAccountShort"),
+    positionShort: t(language, "positioningChartPositionShort"),
+    pending: t(language, "positioningChartPending")
+  };
+}
+
+function resolvePositioningReading(card) {
+  if (card?.positioning?.history) return card.positioning;
+  if (!dashboard?.marketSnapshot) return card?.positioning ?? null;
+  const now = dashboard.dashboardSnapshot?.generatedAt ? new Date(dashboard.dashboardSnapshot.generatedAt) : new Date();
+  return marketSnapshotView(dashboard.marketSnapshot, { now })?.metrics?.btcPositioning ?? card?.positioning ?? null;
+}
+
+function renderPositioningChart(card) {
+  latestPositioningReading = resolvePositioningReading(card);
+  if (!latestPositioningReading?.history) return "";
+  return renderPositioningChartMarkup(latestPositioningReading, {
+    range: positioningChartRange,
+    language,
+    labels: positioningChartLabels()
+  });
+}
+
+function bindPositioningChart() {
+  const root = document.querySelector("[data-positioning-chart]");
+  if (!root || !latestPositioningReading?.history) return;
+  const labels = positioningChartLabels();
+  const baseModel = buildPositioningChartModel(latestPositioningReading, { range: positioningChartRange });
+  let hoverIndex = null;
+
+  root.querySelectorAll("[data-positioning-range]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const nextRange = normalizePositioningRange(button.dataset.positioningRange);
+      if (nextRange === positioningChartRange) return;
+      positioningChartRange = nextRange;
+      root.outerHTML = renderPositioningChartMarkup(latestPositioningReading, {
+        range: positioningChartRange,
+        language,
+        labels: positioningChartLabels()
+      });
+      bindPositioningChart();
+      document.querySelector(`[data-positioning-range="${positioningChartRange}"]`)?.focus();
+    });
+  });
+
+  const svg = root.querySelector("[data-positioning-svg]");
+  const readout = root.querySelector("[data-positioning-readout]");
+  if (!svg || !readout || !baseModel.ready) return;
+
+  const paintHover = (nextIndex) => {
+    if (nextIndex === hoverIndex) return;
+    hoverIndex = nextIndex;
+    const model = buildPositioningChartModel(latestPositioningReading, { range: positioningChartRange, hoverIndex });
+    svg.innerHTML = renderPositioningSvgInner(model, { language });
+    readout.innerHTML = formatPositioningReadout(model, { language, labels });
+  };
+
+  const handlePointer = (event) => {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const svgX = ((event.clientX - rect.left) / rect.width) * baseModel.width;
+    paintHover(nearestPositioningPointIndex(baseModel, svgX));
+  };
+
+  svg.addEventListener("pointermove", handlePointer);
+  svg.addEventListener("pointerdown", handlePointer);
+  svg.addEventListener("pointerleave", () => paintHover(null));
+  svg.addEventListener("blur", () => paintHover(null));
+  svg.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { paintHover(null); return; }
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const step = event.key === "ArrowLeft" ? -1 : 1;
+    const start = hoverIndex ?? baseModel.points.length - 1;
+    const next = Math.max(0, Math.min(baseModel.points.length - 1, start + step));
+    paintHover(next);
+  });
+}
+
 function renderCard(card) {
   if (card.id === 4 && card.fedPolicyVersion !== 2) {
     card = {...card,headline:card.headline.split(" · 主席")[0].split(" · Chair")[0],
@@ -307,6 +397,7 @@ function renderCard(card) {
         return `<span>${escapeHtml(fact)}${factHelpKey ? renderIndicatorHelp(factHelpKey, `card-${card.id}-fact-${index}`) : ""}</span>`;
       }).join("")}</div>
       <p>${escapeHtml(card.detail)}</p>`}`}
+      ${card.id === 9 && card.publicPositioning ? renderPositioningChart(card) : ""}
       ${card.id === 3 && card.stablecoinAux ? `<p class="quality-note">${escapeHtml(t(language, "stablecoinAux", {
         change: `${card.stablecoinAux.change >= 0 ? "+" : ""}${card.stablecoinAux.change.toFixed(2)}%`, total: formatMoney(card.stablecoinAux.total, 0), date: card.stablecoinAux.asOf || t(language, "marketTimeUnknown")
       }))}</p>` : ""}
@@ -467,6 +558,7 @@ function dashboardView() {
 
 function render() {
   activeIndicatorTooltip = null;
+  latestPositioningReading = null;
   applyStaticTranslations();
   const data = localizeDashboard(dashboardView(), language);
   $("#dashboardDate").textContent = formatDate(data.date);
@@ -506,6 +598,7 @@ function render() {
   renderMarketSnapshot();
   renderAiBriefing();
   bindIndicatorTooltips();
+  bindPositioningChart();
 }
 
 async function api(url, options = {}) {

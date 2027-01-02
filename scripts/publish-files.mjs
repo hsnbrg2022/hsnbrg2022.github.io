@@ -17,7 +17,7 @@ export const PUBLICATION_FILES = Object.freeze([
   "app.js", "gold-card.js", "briefing-state.js", "briefing.json", "daily-baseline.js", "dashboard.json", "data-quality.js", "etf-core.js", "etf-health.js", "etf-flows.json", "etf-flows-health.json",
   "etf-overrides.js", "fed-signals.js", "fed-signals.json", "free-onchain-source.js", "i18n.js", "index.html",
   "macro-quote.js", "maintenance-mode.js", "mnav-source.js", "model.js", "mvrv.json", "og.png", "onchain-source.js",
-  "shared-market-snapshot.js", "package.json", "public-refresh.js", "publish-github.command", "puell.json", "README.md",
+  "shared-market-snapshot.js", "positioning-chart.js", "package.json", "public-refresh.js", "publish-github.command", "puell.json", "README.md",
   "scripts/etf-fund-source.mjs", "scripts/etf-media.mjs", "scripts/manual-etf-flow.mjs", "scripts/publish-files.mjs", "scripts/publish-github.mjs",
   "scripts/publish-merge.mjs", "scripts/push-snapshot.mjs", "scripts/update-etf-flows.mjs", "scripts/update-fed-signals.mjs",
   "scripts/update-onchain.mjs", "scripts/update-strategy-mnav.mjs", "scripts/update-true-market-mean.mjs",
@@ -25,7 +25,7 @@ export const PUBLICATION_FILES = Object.freeze([
   "trading-calendar.js", "true-market-mean.js", "true-market-mean.json", "weekly-mean.js", "weekly-mean.json",
   "tests/etf-disclosure.test.mjs", "tests/gold-card.test.mjs", "tests/i18n.test.mjs", "tests/daily-baseline.test.mjs", "tests/etf-overrides.test.mjs", "tests/free-onchain.test.mjs", "tests/stablecoin-history.test.mjs", "tests/tmm-dates.test.mjs",
   "tests/calendar-weekly.test.mjs", "tests/macro-quote.test.mjs", "tests/mnav-source.test.mjs", "tests/refresh-progress.test.mjs",
-  "tests/api-read-timeout.test.mjs", "tests/publish-files.test.mjs", "tests/etf-media.test.mjs", "tests/maintenance-mode.test.mjs", "tests/btc-time.test.mjs", "tests/btc-change.test.mjs", "tests/btc-currency.test.mjs", "tests/btc-priority.test.mjs", "tests/data-quality.test.mjs", "tests/model.test.mjs", "tests/public-refresh.test.mjs"
+  "tests/api-read-timeout.test.mjs", "tests/publish-files.test.mjs", "tests/positioning-chart.test.mjs", "tests/etf-media.test.mjs", "tests/maintenance-mode.test.mjs", "tests/btc-time.test.mjs", "tests/btc-change.test.mjs", "tests/btc-currency.test.mjs", "tests/btc-priority.test.mjs", "tests/data-quality.test.mjs", "tests/model.test.mjs", "tests/public-refresh.test.mjs"
 ]);
 
 export async function collectPublicationFiles(root) {

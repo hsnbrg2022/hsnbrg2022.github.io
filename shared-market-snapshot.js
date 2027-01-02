@@ -61,6 +61,43 @@ function etfReading(row, now) {
   };
 }
 
+const POSITIONING_HISTORY_KEYS = ["24h", "7d", "30d"];
+const POSITIONING_HISTORY_MAX_POINTS = 300;
+
+function positioningHistoryWindow(rows, generatedAt, now) {
+  if (!Array.isArray(rows) || rows.length > POSITIONING_HISTORY_MAX_POINTS) return [];
+  const generatedMs = Date.parse(generatedAt);
+  const cutoff = generatedMs - 31 * DAY;
+  const maxMs = Math.min(generatedMs, +now);
+  const cleaned = [];
+  let prevMs = -Infinity;
+  for (const item of rows) {
+    const observedAt = item?.observedAt;
+    if (!isSnapshotTime(observedAt) || observedAt > generatedAt) continue;
+    const time = Date.parse(observedAt);
+    if (time < cutoff || time > maxMs || time <= prevMs || time % (5 * MINUTE)) continue;
+    const { accountRatio, positionRatio } = item;
+    if (![accountRatio, positionRatio].every(positive)) continue;
+    const bookAccountRatio = positionRatio / accountRatio;
+    if (!positive(bookAccountRatio)) continue;
+    cleaned.push({ observedAt, accountRatio, positionRatio, bookAccountRatio });
+    prevMs = time;
+  }
+  return cleaned;
+}
+
+function positioningHistory(raw, generatedAt, now) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const series = {};
+  let hasAny = false;
+  for (const key of POSITIONING_HISTORY_KEYS) {
+    const rows = positioningHistoryWindow(raw[key], generatedAt, now);
+    series[key] = rows;
+    if (rows.length) hasAny = true;
+  }
+  return hasAny ? series : null;
+}
+
 function positioningReading(row, now, generatedAt) {
   const {instrument,observedAt,accountRatio,positionRatio} = row;
   const age = +now-Date.parse(observedAt);
@@ -68,7 +105,9 @@ function positioningReading(row, now, generatedAt) {
     || Date.parse(observedAt) % (5*MINUTE) || age > 15*MINUTE || ![accountRatio,positionRatio].every(positive)) return null;
   const bookAccountRatio = positionRatio/accountRatio;
   if (!positive(bookAccountRatio)) return null;
-  return {instrument,observedAt,accountRatio,positionRatio,bookAccountRatio,source:"Binance USDⓈ-M",scoreEligible:true};
+  const history = positioningHistory(row.history, generatedAt, now);
+  return {instrument,observedAt,accountRatio,positionRatio,bookAccountRatio,source:"Binance USDⓈ-M",scoreEligible:true,
+    ...(history && { history })};
 }
 
 function mnavReading(row, now, generatedAt) {

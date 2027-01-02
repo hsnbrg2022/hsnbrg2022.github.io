@@ -428,4 +428,116 @@ button.etf-history-row:hover { border-color: var(--line-bright); background: rgb
 .gold-evidence dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 8px; margin: 6px 0; }
 .gold-evidence small { display: block; }
 
+.auto-positioning-card > p { margin: 12px 0 14px; }
+.auto-positioning-card > .quality-note { margin: 12px 0 0; }
 .auto-positioning-card .signal-footer { position: static; margin-top: 10px; flex-wrap: wrap; }
+
+.positioning-chart {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(7, 10, 11, 0.62);
+}
+.positioning-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+.positioning-chart-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  font-size: 11px;
+}
+.positioning-chart-title {
+  color: #d6dcd9;
+  font-weight: 500;
+}
+.positioning-chart-readout {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.positioning-chart-readout b { font-weight: 500; }
+.positioning-readout-time { color: var(--text); }
+.positioning-chart-readout .is-mint,
+.positioning-chart-readout .is-positive { color: var(--mint); }
+.positioning-chart-readout .is-gold { color: var(--gold); }
+.positioning-chart-readout .is-negative { color: var(--red); }
+.positioning-readout-threshold { color: rgba(120, 215, 183, 0.82); }
+.positioning-range-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.positioning-range-btn {
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 11px/1.3 var(--mono);
+  cursor: pointer;
+  transition: color .16s ease, background .16s ease, border-color .16s ease;
+}
+.positioning-range-btn:hover { color: var(--text); }
+.positioning-range-btn.is-active {
+  color: var(--gold);
+  background: var(--gold-dim);
+  border-color: rgba(229, 183, 102, 0.34);
+}
+.positioning-range-btn:focus-visible,
+.positioning-chart-svg:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.positioning-chart-canvas { width: 100%; }
+.positioning-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  touch-action: none;
+}
+.positioning-grid-line { stroke: rgba(255, 255, 255, 0.06); stroke-width: 1; }
+.positioning-ref-balance { stroke: rgba(255, 255, 255, 0.24); stroke-width: 1; stroke-dasharray: 3 3; }
+.positioning-ref-threshold { stroke: rgba(120, 215, 183, 0.45); stroke-width: 1; stroke-dasharray: 4 3; }
+.positioning-crosshair { stroke: rgba(243, 242, 237, 0.26); stroke-width: 1; stroke-dasharray: 2 3; }
+.positioning-axis-label {
+  fill: #7f8986;
+  font: 400 11px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.positioning-ref-label {
+  fill: var(--muted);
+  font: 400 11px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.positioning-ref-label.is-threshold { fill: var(--mint); }
+.positioning-latest-label {
+  font: 500 11px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.positioning-hit-area { cursor: crosshair; }
+.positioning-chart-empty {
+  margin: 4px 0 2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+@media (max-width: 480px) {
+  .positioning-chart { padding: 10px 10px; }
+  .positioning-chart-meta { font-size: 10px; }
+  .positioning-range-btn { padding: 3px 7px; font-size: 10px; }
+}

@@ -19,8 +19,10 @@ async function fixture(t) {
 test("明确清单保留所有既有公开资源，包括隐藏.nojekyll和工作流", async t => {
   const root = await fixture(t);
   const files = await collectPublicationFiles(root);
-  assert.equal(PUBLICATION_FILES.length, 95);
+  assert.equal(PUBLICATION_FILES.length, 97);
   assert.ok(PUBLICATION_FILES.includes("shared-market-snapshot.js"));
+  assert.ok(PUBLICATION_FILES.includes("positioning-chart.js"));
+  assert.ok(PUBLICATION_FILES.includes("tests/positioning-chart.test.mjs"));
   for (const file of ["stock.html", "stock.js", "history.html", "history.js", "theme.js"]) {
     assert.ok(PUBLICATION_FILES.includes("a-share/" + file));
   }
@@ -41,7 +43,7 @@ test("凭据、备份、临时文件、私有数据及未知前端资源默认�
     await writeFile(file, "synthetic-private-fixture");
   }
   const files = await collectPublicationFiles(root);
-  assert.equal(files.length, 95);
+  assert.equal(files.length, 97);
   for (const name of denied) assert.equal(files.some(file => file.relativePath === name), false);
   assert.equal(await readFile(path.join(root, "token.txt"), "utf8"), "synthetic-private-fixture");
 });
